@@ -16,6 +16,7 @@ import { getBusinessTypeConfig } from "@/lib/business-types";
 import { computeAdjustedStock, encodePriceCode } from "@/lib/inventory-utils";
 import { BusinessTypeExtraFields } from "@/components/business-type-extra-fields";
 import { ImageUploadField } from "@/components/image-upload-field";
+import { ImportProductsDialog } from "@/components/import-products-dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -27,7 +28,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Autocomplete } from "@/components/ui/autocomplete";
-import { Package, AlertTriangle, Plus, Search, MoreHorizontal, ShieldCheck, Undo2, Pencil, Trash2, History, Upload } from "lucide-react";
+import { Package, AlertTriangle, Plus, Search, MoreHorizontal, ShieldCheck, Undo2, Pencil, Trash2, History, Upload, FileSpreadsheet } from "lucide-react";
 import { AppLink } from "@/components/route-transition";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Progress } from "@/components/ui/progress";
@@ -59,6 +60,7 @@ export function Inventory() {
   const { t } = useAppLocale();
   const [searchTerm, setSearchTerm] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<{
@@ -101,6 +103,15 @@ export function Inventory() {
 
   const { data: summary, isLoading: summaryLoading, error: summaryError } = useGetInventorySummary();
   const { data: products, isLoading: productsLoading, error: productsError } = useListProducts({ search: searchTerm.length > 2 ? searchTerm : undefined });
+  const { data: allProducts } = useListProducts();
+  const productNameSuggestions = useMemo(
+    () => Array.from(new Set((allProducts ?? []).map((p) => p.name))),
+    [allProducts],
+  );
+  const categorySuggestions = useMemo(
+    () => Array.from(new Set((allProducts ?? []).map((p) => p.category).filter(Boolean))),
+    [allProducts],
+  );
 
   const productFormSchema = useMemo(() => z.object({
     name: z.string().min(2, "Product name is required"),
@@ -314,6 +325,9 @@ export function Inventory() {
               <Upload className="w-4 h-4 mr-2" /> {t("inventory.bulkUploadBill")}
             </AppLink>
           </Button>
+          <Button variant="outline" onClick={() => setIsImportOpen(true)}>
+            <FileSpreadsheet className="w-4 h-4 mr-2" /> {t("inventory.importProducts")}
+          </Button>
           <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
             <DialogTrigger asChild>
               <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
@@ -335,7 +349,7 @@ export function Inventory() {
                           <Autocomplete
                             value={field.value}
                             onChange={field.onChange}
-                            suggestions={businessTypeConfig.commonItems}
+                            suggestions={productNameSuggestions}
                             placeholder={t("inventory.searchProductNamePlaceholder")}
                           />
                         </FormControl>
@@ -358,7 +372,7 @@ export function Inventory() {
                           <Autocomplete
                             value={field.value}
                             onChange={field.onChange}
-                            suggestions={businessTypeConfig.defaultCategories}
+                            suggestions={categorySuggestions}
                             placeholder={t("inventory.searchCategoryPlaceholder")}
                           />
                         </FormControl>
@@ -476,7 +490,7 @@ export function Inventory() {
                       <Autocomplete
                         value={field.value}
                         onChange={field.onChange}
-                        suggestions={businessTypeConfig.commonItems}
+                        suggestions={productNameSuggestions}
                         placeholder={t("inventory.searchProductNamePlaceholder")}
                       />
                     </FormControl>
@@ -529,7 +543,7 @@ export function Inventory() {
                       <Autocomplete
                         value={field.value}
                         onChange={field.onChange}
-                        suggestions={businessTypeConfig.defaultCategories}
+                        suggestions={categorySuggestions}
                         placeholder={t("inventory.searchCategoryPlaceholder")}
                       />
                     </FormControl>
@@ -662,6 +676,16 @@ export function Inventory() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <ImportProductsDialog
+        open={isImportOpen}
+        onOpenChange={setIsImportOpen}
+        existingSkus={(allProducts ?? []).map((p) => p.sku)}
+        onImported={() => {
+          queryClient.invalidateQueries({ queryKey: getListProductsQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetInventorySummaryQueryKey() });
+        }}
+      />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card>
