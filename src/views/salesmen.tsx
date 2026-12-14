@@ -206,9 +206,9 @@ export function Salesmen() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">{t("salesmen.title")}</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("salesmen.title")}</h1>
           <p className="text-muted-foreground mt-1">{t("salesmen.description")}</p>
         </div>
 
@@ -287,7 +287,7 @@ export function Salesmen() {
                   </FormItem>
                 )}
               />
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FormField
                   control={form.control}
                   name="phone"
@@ -315,7 +315,7 @@ export function Salesmen() {
                   )}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FormField
                   control={form.control}
                   name="fatherName"
@@ -343,7 +343,7 @@ export function Salesmen() {
                   )}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FormField
                   control={form.control}
                   name="target"

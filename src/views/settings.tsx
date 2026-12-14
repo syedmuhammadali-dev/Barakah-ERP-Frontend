@@ -313,7 +313,7 @@ export function Settings() {
   return (
     <div className="space-y-6 pb-12">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">{t("settings.title")}</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("settings.title")}</h1>
         <p className="text-muted-foreground mt-1">{t("settings.description")}</p>
         {error ? <p className="mt-2 text-sm text-destructive">{t("settings.loadError")}</p> : null}
       </div>

@@ -57,7 +57,7 @@ export function Subscription() {
   return (
     <div className="max-w-3xl mx-auto space-y-8">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">{t("subscription.title")}</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("subscription.title")}</h1>
         <p className="text-muted-foreground mt-1">{t("subscription.description")}</p>
       </div>
 
@@ -119,7 +119,7 @@ export function Subscription() {
 
           <div className="space-y-2">
             <Label>{t("subscription.paymentMethod")}</Label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3">
               {PAYMENT_METHODS.map((m) => (
                 <button
                   key={m.id}

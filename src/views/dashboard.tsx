@@ -28,8 +28,8 @@ export function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold tracking-tight">{t("dashboard.title")}</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("dashboard.title")}</h1>
         <Badge variant="outline" className="px-3 py-1 font-mono text-sm border-primary/20 bg-primary/10 text-primary">
           <CalendarClock className="w-4 h-4 mr-2 inline" />
           {format(new Date(), 'EEEE, MMMM d, yyyy')}
@@ -183,7 +183,7 @@ export function Dashboard() {
                     />
                   </PieChart>
                 </ResponsiveContainer>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-2 w-full mt-4">
+                <div className="grid grid-cols-1 gap-x-4 gap-y-2 w-full mt-4 min-[360px]:grid-cols-2">
                   {(distribution ?? []).slice(0, 4).map((item, i) => (
                     <div key={item.category} className="flex items-center text-xs">
                       <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: COLORS[i % COLORS.length] }} />

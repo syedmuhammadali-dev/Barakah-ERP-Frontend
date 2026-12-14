@@ -178,6 +178,8 @@ export interface Product {
   category: string;
   /** @nullable */
   brand?: string | null;
+  /** @nullable */
+  manufacturerId?: number | null;
   salePrice: number;
   /** @nullable */
   margin?: number | null;
@@ -208,6 +210,8 @@ export interface ProductInput {
   category: string;
   /** @nullable */
   brand?: string | null;
+  /** @nullable */
+  manufacturerId?: number | null;
   salePrice: number;
   /** @nullable */
   margin?: number | null;
@@ -229,6 +233,8 @@ export interface ProductInput {
 }
 
 export interface ProductUpdate {
+  /** @nullable */
+  manufacturerId?: number | null;
   /** @nullable */
   name?: string | null;
   /** @nullable */

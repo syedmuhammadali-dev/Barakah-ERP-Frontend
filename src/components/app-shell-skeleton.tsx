@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function AppShellSkeleton() {
   return (
-    <div className="flex min-h-screen w-full bg-background text-foreground">
+      <div className="flex min-h-screen w-full min-w-0 bg-background text-foreground">
       <aside className="hidden lg:flex w-72 flex-col border-r border-border bg-card">
         <div className="px-4 py-6 border-b border-border space-y-4">
           <div className="flex items-center gap-2">
@@ -24,9 +24,9 @@ export function AppShellSkeleton() {
         </div>
       </aside>
 
-      <main className="flex-1 overflow-auto bg-background">
-        <div className="p-8 space-y-6">
-          <div className="flex items-center justify-between">
+      <main className="min-w-0 flex-1 overflow-auto bg-background">
+        <div className="min-w-0 space-y-6 p-3 sm:p-5 lg:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <Skeleton className="h-8 w-40" />
             <Skeleton className="h-10 w-56 rounded-full" />
           </div>

@@ -16,7 +16,7 @@ export function BusinessTypeExtraFields({ fields, values, onChange }: BusinessTy
   }
 
   return (
-    <div className="grid grid-cols-2 gap-4" data-testid="business-type-extra-fields">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2" data-testid="business-type-extra-fields">
       {fields.map((field) => (
         <div key={field.key} className="space-y-2">
           <Label htmlFor={`extra-field-${field.key}`}>{field.label}</Label>

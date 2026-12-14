@@ -124,7 +124,7 @@ export function DataViewer() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
+          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight sm:text-3xl">
             <Database className="w-7 h-7 text-primary" /> {t("dataViewer.title")}
           </h1>
           <p className="text-muted-foreground mt-1">{t("dataViewer.description")}</p>

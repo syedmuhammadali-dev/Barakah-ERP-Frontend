@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { useAuth } from "@barakah/auth-web";
+import { setAuthUser, useAuth } from "@barakah/auth-web";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -73,6 +73,7 @@ export function Signup() {
         throw new Error(data?.error ?? "Signup failed");
       }
 
+      setAuthUser(data?.user ?? null);
       beginTransition();
       router.replace("/dashboard");
     } catch (err) {
@@ -83,8 +84,8 @@ export function Signup() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex items-center justify-center px-6 py-12">
-      <div className="w-full max-w-5xl grid lg:grid-cols-[1.1fr_0.9fr] gap-8 items-center">
+    <div className="min-h-screen bg-background text-foreground flex items-center justify-center px-3 py-6 sm:px-6 sm:py-12">
+      <div className="grid w-full min-w-0 max-w-5xl items-center gap-8 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="hidden lg:block space-y-6 pr-8">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-medium border border-primary/20">
             <ShieldCheck className="h-4 w-4" />
@@ -98,14 +99,14 @@ export function Signup() {
           </p>
         </div>
 
-        <Card className="border-border shadow-2xl shadow-black/20">
-          <CardHeader className="space-y-2">
-            <div className="flex items-center justify-between gap-4">
-              <div>
+        <Card className="w-full min-w-0 border-border shadow-2xl shadow-black/20">
+          <CardHeader className="min-w-0 space-y-2">
+            <div className="flex min-w-0 flex-col items-start justify-between gap-3 sm:flex-row sm:items-start">
+              <div className="min-w-0">
                 <CardTitle className="text-2xl">{t("auth.createHeading")}</CardTitle>
                 <CardDescription>{t("auth.createSubheading")}</CardDescription>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1 sm:gap-2">
                 <ThemeToggle />
                 <LanguageToggle />
               </div>
@@ -118,9 +119,9 @@ export function Signup() {
               {t("auth.backToHome")}
             </AppLink>
           </CardHeader>
-          <CardContent>
+          <CardContent className="min-w-0">
             <div className="mb-4">
-              <Button type="button" variant="outline" className="w-full" asChild>
+              <Button type="button" variant="outline" className="w-full min-w-0 whitespace-normal text-center" asChild>
                 <a href="/api/auth/google">
                   <GoogleIcon className="mr-2 h-4 w-4" />
                   {t("auth.signInWithGoogle")}
@@ -134,7 +135,7 @@ export function Signup() {
               <span className="h-px flex-1 bg-border" />
             </div>
 
-            <form className="space-y-5" onSubmit={onSubmit}>
+            <form className="min-w-0 space-y-5" onSubmit={onSubmit}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="firstName">{t("auth.firstName")}</Label>

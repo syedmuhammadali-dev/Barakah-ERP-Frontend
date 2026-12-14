@@ -259,9 +259,9 @@ export function Suppliers() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">{t("suppliers.title")}</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("suppliers.title")}</h1>
           <p className="text-muted-foreground mt-1">{t("suppliers.description")}</p>
         </div>
       </div>
@@ -352,7 +352,7 @@ export function Suppliers() {
                   </FormItem>
                 )}
               />
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FormField
                   control={editForm.control}
                   name="phone"
@@ -479,7 +479,7 @@ export function Suppliers() {
                   )}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FormField
                   control={returnForm.control}
                   name="amount"
@@ -531,7 +531,7 @@ export function Suppliers() {
       </AlertDialog>
 
       <Tabs defaultValue="suppliers" className="w-full">
-        <TabsList className="grid w-100 grid-cols-2 bg-muted/50 p-1">
+        <TabsList className="grid w-full grid-cols-2 bg-muted/50 p-1">
           <TabsTrigger value="suppliers" className="data-[state=active]:bg-background data-[state=active]:text-foreground">
             <Truck className="w-4 h-4 mr-2" /> {t("suppliers.suppliersList")}
           </TabsTrigger>
@@ -608,7 +608,7 @@ export function Suppliers() {
                             </FormItem>
                           )}
                         />
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                           <FormField
                             control={form.control}
                             name="phone"

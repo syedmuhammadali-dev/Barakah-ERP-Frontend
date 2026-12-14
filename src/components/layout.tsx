@@ -24,6 +24,10 @@ import {
   Truck,
   Settings,
   CreditCard,
+  CircleDollarSign,
+  BookOpenCheck,
+  WalletCards,
+  Factory,
   Database,
   NotebookPen,
   LogOut,
@@ -56,6 +60,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const navigation = [
     { name: t("nav.dashboard"), href: "/dashboard", icon: LayoutDashboard },
     { name: t("nav.inventory"), href: "/inventory", icon: Package },
+    { name: t("nav.priceHistory"), href: "/prices", icon: CircleDollarSign },
+    { name: t("nav.companies"), href: "/companies", icon: Factory },
+    { name: t("nav.dailyRegister"), href: "/daily-register", icon: BookOpenCheck },
+    { name: t("nav.expenses"), href: "/expenses", icon: WalletCards },
     { name: t("nav.sales"), href: "/sales", icon: ShoppingCart },
     { name: t("nav.mechanicBills"), href: "/mechanic-bills", icon: Wrench },
     { name: t("nav.bills"), href: "/bills", icon: Receipt },
@@ -93,7 +101,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen w-full">
+      <div className="flex min-h-screen w-full min-w-0">
         <Sidebar side={isUrdu ? "right" : "left"}>
           <SidebarHeader className="px-4 py-6 border-b border-sidebar-border">
             <div className="flex items-center gap-2">
@@ -167,11 +175,11 @@ export function AppLayout({ children }: { children: ReactNode }) {
             </button>
           </SidebarFooter>
         </Sidebar>
-        <main className="flex-1 overflow-auto bg-background text-foreground">
-          <div className="sticky top-0 z-40 flex items-center bg-background/80 px-4 py-2 backdrop-blur md:px-8">
+        <main className="min-w-0 flex-1 overflow-auto bg-background text-foreground">
+          <div className="sticky top-0 z-40 flex items-center bg-background/80 px-3 py-2 backdrop-blur sm:px-4 md:px-8">
             <SidebarTrigger />
           </div>
-          <div className="p-8 pt-4">{children}</div>
+          <div className="min-w-0 p-3 pt-2 sm:p-5 sm:pt-3 lg:p-8 lg:pt-4">{children}</div>
         </main>
       </div>
       <ProductTour />

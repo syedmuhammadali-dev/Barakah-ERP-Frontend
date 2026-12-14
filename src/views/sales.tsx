@@ -439,9 +439,9 @@ export function Sales() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">{t("sales.title")}</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("sales.title")}</h1>
           <p className="text-muted-foreground mt-1">
             {t("sales.description")}
           </p>
@@ -475,7 +475,7 @@ export function Sales() {
               <Form {...form}>
                 <form onSubmit={onSubmit} className="space-y-4 pt-4">
                   {!editingSale ? (
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <FormField
                         control={form.control}
                         name="invoiceId"
@@ -504,7 +504,7 @@ export function Sales() {
                       />
                     </div>
                   ) : null}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <FormField
                       control={form.control}
                       name="customerName"
@@ -539,7 +539,7 @@ export function Sales() {
                       const query = rowProductSearch[index] ?? form.getValues(`items.${index}.productName`) ?? "";
                       const options = openProductRow === index ? getFilteredProducts(query) : [];
                       return (
-                        <div key={itemField.id} className="relative grid grid-cols-[1fr_70px_110px_auto] gap-2 items-start">
+                        <div key={itemField.id} className="relative grid min-w-0 grid-cols-[minmax(0,1fr)_48px_68px_28px] items-start gap-1 sm:grid-cols-[minmax(0,1fr)_70px_110px_auto] sm:gap-2">
                           <FormField
                             control={form.control}
                             name={`items.${index}.productName`}
@@ -632,7 +632,7 @@ export function Sales() {
                     </Button>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <FormField
                       control={form.control}
                       name="salesmanId"
@@ -687,7 +687,7 @@ export function Sales() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4 items-end">
+                  <div className="grid grid-cols-1 gap-4 items-end sm:grid-cols-2">
                     <FormField
                       control={form.control}
                       name="discount"

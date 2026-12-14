@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useTheme } from "next-themes";
 import { useAppLocale } from "@/lib/i18n";
 
-export function ThemeToggle() {
+export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const { resolvedTheme, setTheme } = useTheme();
   const { t } = useAppLocale();
   const isDark = resolvedTheme === "dark";
@@ -15,7 +15,7 @@ export function ThemeToggle() {
       type="button"
       variant="outline"
       size="sm"
-      className="gap-2"
+      className={compact ? "gap-2 [&_span]:hidden sm:[&_span]:inline" : "gap-2"}
       onClick={() => setTheme(isDark ? "light" : "dark")}
       aria-label={isDark ? t("theme.toggleToLight") : t("theme.toggleToDark")}
     >

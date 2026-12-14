@@ -115,7 +115,7 @@ export function Reports() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">{t("reports.title")}</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("reports.title")}</h1>
           <p className="text-muted-foreground mt-1">
             {t("reports.description")}
             <span className="ml-2 text-primary">• {section === "sales" ? t("reports.salesAnalysis") : section === "inventory" ? t("reports.inventoryStock") : section === "returns" ? t("reports.returnAudits") : section === "zakat" ? t("reports.zakatCompliance") : t("reports.salesmanKpis")}</span>
@@ -450,7 +450,7 @@ export function Reports() {
                       </PieChart>
                     </ResponsiveContainer>
                   </div>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-2 mt-4">
+                  <div className="grid grid-cols-1 gap-x-4 gap-y-2 mt-4 min-[360px]:grid-cols-2">
                     {(distribution ?? []).slice(0, 5).map((item, i) => (
                       <div key={item.category} className="flex items-center text-xs">
                         <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: COLORS[i % COLORS.length] }} />

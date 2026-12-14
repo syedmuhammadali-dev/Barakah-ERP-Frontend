@@ -234,7 +234,7 @@ export function Onboarding() {
 
                 <div className="space-y-2">
                   <Label>Business Type *</Label>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-4 gap-3">
                     {BUSINESS_TYPES.map(({ id, label, icon: Icon }) => (
                       <button
                         key={id}

@@ -114,7 +114,7 @@ export function Notes() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">{t("notes.title")}</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("notes.title")}</h1>
           <p className="mt-1 text-muted-foreground">{t("notes.description")}</p>
         </div>
         <div className="flex gap-2">
@@ -127,7 +127,7 @@ export function Notes() {
         </div>
       </div>
 
-      <div className="grid min-h-[560px] overflow-hidden rounded-xl border border-border bg-card md:grid-cols-[220px_1fr]">
+      <div className="grid min-w-0 min-h-[560px] overflow-hidden rounded-xl border border-border bg-card md:grid-cols-[220px_minmax(0,1fr)]">
         <aside className="border-b border-border bg-muted/30 p-3 md:border-b-0 md:border-r">
           <div className="mb-3 flex items-center gap-2 px-2 text-sm font-semibold">
             <FileText className="h-4 w-4 text-primary" />
@@ -150,7 +150,7 @@ export function Notes() {
           </div>
         </aside>
 
-        <section className="flex min-w-0 flex-col p-5 md:p-8">
+        <section className="flex min-w-0 flex-col p-3 sm:p-5 md:p-8">
           {activePage ? (
             <>
               <div className="flex items-center gap-3 border-b border-border pb-4">

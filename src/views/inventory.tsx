@@ -17,7 +17,8 @@ import { computeAdjustedStock, encodePriceCode } from "@/lib/inventory-utils";
 import { BusinessTypeExtraFields } from "@/components/business-type-extra-fields";
 import { ImageUploadField } from "@/components/image-upload-field";
 import { ImportProductsDialog } from "@/components/import-products-dialog";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/api";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useForm } from "react-hook-form";
@@ -69,6 +70,7 @@ export function Inventory() {
     sku: string;
     category: string;
     brand?: string | null;
+    manufacturerId?: number | null;
     salePrice: number;
     priceCode?: string | null;
     costPrice?: number | null;
@@ -99,6 +101,10 @@ export function Inventory() {
   const { data: businessProfile } = useGetBusinessProfile({ query: { queryKey: ["businessProfile"], retry: false } });
   const businessTypeConfig = useMemo(() => getBusinessTypeConfig(businessProfile?.businessType), [businessProfile?.businessType]);
   const { data: shopSettings } = useGetSettings();
+  const { data: companies = [] } = useQuery<{ id: number; name: string }[]>({
+    queryKey: ["companies"],
+    queryFn: () => apiRequest("/api/companies"),
+  });
   const priceCodeMap = shopSettings?.priceCodeMap ?? [];
 
   const { data: summary, isLoading: summaryLoading, error: summaryError } = useGetInventorySummary();
@@ -118,6 +124,7 @@ export function Inventory() {
     sku: z.string().min(2, "SKU is required"),
     category: z.string().min(2, "Category is required"),
     brand: z.string().optional().default(""),
+    manufacturerId: z.string().optional().default(""),
     salePrice: z.coerce.number().min(0),
     priceCode: z.string().optional().default(""),
     costPrice: z.string().optional().default(""),
@@ -137,6 +144,7 @@ export function Inventory() {
       sku: "",
       category: "",
       brand: "",
+      manufacturerId: "",
       salePrice: 0,
       priceCode: "",
       costPrice: "",
@@ -155,6 +163,7 @@ export function Inventory() {
       sku: "",
       category: "",
       brand: "",
+      manufacturerId: "",
       salePrice: 0,
       priceCode: "",
       costPrice: "",
@@ -176,6 +185,7 @@ export function Inventory() {
       sku: selectedProduct.sku,
       category: selectedProduct.category,
       brand: selectedProduct.brand ?? "",
+      manufacturerId: selectedProduct.manufacturerId != null ? String(selectedProduct.manufacturerId) : "",
       salePrice: selectedProduct.salePrice,
       priceCode: selectedProduct.priceCode ?? "",
       costPrice: selectedProduct.costPrice != null ? String(selectedProduct.costPrice) : "",
@@ -219,6 +229,7 @@ export function Inventory() {
         data: {
           name: values.name,
           category: values.category,
+          manufacturerId: values.manufacturerId ? Number(values.manufacturerId) : null,
           salePrice: values.salePrice,
           priceCode: values.priceCode,
           costPrice: values.costPrice ? Number(values.costPrice) : null,
@@ -286,6 +297,7 @@ export function Inventory() {
           name: values.name,
           sku: values.sku,
           category: values.category,
+          manufacturerId: values.manufacturerId ? Number(values.manufacturerId) : null,
           brand: values.brand || undefined,
           salePrice: values.salePrice,
           priceCode: values.priceCode,
@@ -313,13 +325,13 @@ export function Inventory() {
   });
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="min-w-0 space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">{t("inventory.title")}</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("inventory.title")}</h1>
           <p className="text-muted-foreground mt-1">{t("inventory.description")}</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
           <Button variant="outline" asChild>
             <AppLink href="/bills">
               <Upload className="w-4 h-4 mr-2" /> {t("inventory.bulkUploadBill")}
@@ -341,7 +353,7 @@ export function Inventory() {
               </DialogHeader>
               <Form {...form}>
                 <form onSubmit={onSubmit} className="space-y-4 pt-4">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <FormField control={form.control} name="name" render={({ field }) => (
                       <FormItem>
                         <FormLabel>{t("inventory.productName")}</FormLabel>
@@ -364,7 +376,7 @@ export function Inventory() {
                       </FormItem>
                     )} />
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <FormField control={form.control} name="category" render={({ field }) => (
                       <FormItem>
                         <FormLabel>{t("inventory.category")}</FormLabel>
@@ -386,6 +398,18 @@ export function Inventory() {
                         <FormMessage />
                       </FormItem>
                     )} />
+                    <FormField control={form.control} name="manufacturerId" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t("companies.selectCompany")}</FormLabel>
+                        <FormControl>
+                          <select className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm" value={field.value} onChange={field.onChange}>
+                            <option value="">{t("companies.noCompany")}</option>
+                            {companies.map((company) => <option key={company.id} value={String(company.id)}>{company.name}</option>)}
+                          </select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
                     <FormField control={form.control} name="salesmanName" render={({ field }) => (
                       <FormItem>
                         <FormLabel>{t("inventory.salesmanLabel")}</FormLabel>
@@ -403,7 +427,7 @@ export function Inventory() {
                     <Label className="mb-2 block">{t("inventory.productPhoto")}</Label>
                     <ImageUploadField folder="products" value={addImageUrl} onChange={setAddImageUrl} />
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <FormField control={form.control} name="salePrice" render={({ field }) => (
                       <FormItem>
                         <FormLabel>{t("inventory.salePrice")}</FormLabel>
@@ -419,7 +443,7 @@ export function Inventory() {
                       </FormItem>
                     )} />
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <FormField control={form.control} name="costPrice" render={({ field }) => (
                       <FormItem>
                         <FormLabel>{t("inventory.costPrice")}</FormLabel>
@@ -428,7 +452,7 @@ export function Inventory() {
                       </FormItem>
                     )} />
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <FormField control={form.control} name="stockLevel" render={({ field }) => (
                       <FormItem>
                         <FormLabel>{t("inventory.stockLevel")}</FormLabel>
@@ -482,7 +506,7 @@ export function Inventory() {
           </DialogHeader>
           <Form {...editForm}>
             <form onSubmit={handleUpdateProduct} className="space-y-4 pt-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FormField control={editForm.control} name="name" render={({ field }) => (
                   <FormItem>
                     <FormLabel>{t("inventory.productName")}</FormLabel>
@@ -504,8 +528,20 @@ export function Inventory() {
                     <FormMessage />
                   </FormItem>
                 )} />
+                <FormField control={editForm.control} name="manufacturerId" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("companies.selectCompany")}</FormLabel>
+                    <FormControl>
+                      <select className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm" value={field.value} onChange={field.onChange}>
+                        <option value="">{t("companies.noCompany")}</option>
+                        {companies.map((company) => <option key={company.id} value={String(company.id)}>{company.name}</option>)}
+                      </select>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FormField control={editForm.control} name="priceCode" render={({ field }) => (
                   <FormItem>
                     <FormLabel>{t("inventory.priceCode")}</FormLabel>
@@ -528,7 +564,7 @@ export function Inventory() {
                   </FormItem>
                 )} />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FormField control={editForm.control} name="maxStock" render={({ field }) => (
                   <FormItem>
                     <FormLabel>{t("inventory.maxStock")}</FormLabel>

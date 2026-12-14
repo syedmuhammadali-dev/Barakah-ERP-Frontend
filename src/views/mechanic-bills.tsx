@@ -322,9 +322,9 @@ export function MechanicBills() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">{t("mechanicBills.title")}</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("mechanicBills.title")}</h1>
           <p className="text-muted-foreground mt-1">{t("mechanicBills.description")}</p>
         </div>
         <div className="flex items-center gap-3">
@@ -355,7 +355,7 @@ export function MechanicBills() {
 
           <Form {...form}>
             <form onSubmit={onSubmit} className="space-y-4 pt-2">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FormField control={form.control} name="customerName" render={({ field }) => (
                   <FormItem>
                     <FormLabel>{t("mechanicBills.customerName")}</FormLabel>
@@ -372,7 +372,7 @@ export function MechanicBills() {
                 )} />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FormField control={form.control} name="customerPhone" render={({ field }) => (
                   <FormItem>
                     <FormLabel>{t("mechanicBills.customerPhone")}</FormLabel>
@@ -390,7 +390,7 @@ export function MechanicBills() {
               </div>
 
               <div className="space-y-3">
-                <div className="grid grid-cols-[1fr_70px_110px_auto] gap-2 px-0.5 text-xs text-muted-foreground">
+                <div className="hidden grid-cols-[minmax(0,1fr)_70px_110px_auto] gap-2 px-0.5 text-xs text-muted-foreground sm:grid">
                   <span>{t("bills.productName")}</span>
                   <span>{t("bills.quantity")}</span>
                   <span>{t("bills.unitPrice")}</span>
@@ -400,7 +400,7 @@ export function MechanicBills() {
                   const query = rowProductSearch[index] ?? form.getValues(`items.${index}.productName`) ?? "";
                   const options = openProductRow === index ? getFilteredProducts(query) : [];
                   return (
-                  <div key={itemField.id} className="grid grid-cols-[1fr_70px_110px_auto] gap-2 items-start">
+                  <div key={itemField.id} className="relative grid min-w-0 grid-cols-[minmax(0,1fr)_48px_68px_28px] items-start gap-1 sm:grid-cols-[minmax(0,1fr)_70px_110px_auto] sm:gap-2">
                     <FormField control={form.control} name={`items.${index}.productName`} render={({ field }) => (
                       <FormItem className="relative">
                         <FormControl>
