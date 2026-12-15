@@ -120,7 +120,7 @@ export function Signup() {
             </AppLink>
           </CardHeader>
           <CardContent className="min-w-0">
-            <div className="mb-4">
+            {/* <div className="mb-4">
               <Button type="button" variant="outline" className="w-full min-w-0 whitespace-normal text-center" asChild>
                 <a href="/api/auth/google">
                   <GoogleIcon className="mr-2 h-4 w-4" />
@@ -133,7 +133,7 @@ export function Signup() {
               <span className="h-px flex-1 bg-border" />
               {t("auth.orContinueWith")}
               <span className="h-px flex-1 bg-border" />
-            </div>
+            </div> */}
 
             <form className="min-w-0 space-y-5" onSubmit={onSubmit}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

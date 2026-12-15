@@ -199,20 +199,16 @@ export function Login() {
                 {t("auth.backHome")}
               </AppLink>
             </div>
-            <div className="mb-4">
+            {/* <div className="mb-4">
               <Button type="button" variant="outline" className="w-full min-w-0 whitespace-normal text-center" asChild>
                 <a href="/api/auth/google">
                   <GoogleIcon className="mr-2 h-4 w-4" />
                   {t("auth.signInWithGoogle")}
                 </a>
               </Button>
-            </div>
+            </div> */}
 
-            <div className="relative mb-4 flex items-center gap-3 text-xs text-muted-foreground">
-              <span className="h-px flex-1 bg-border" />
-              {t("auth.orContinueWith")}
-              <span className="h-px flex-1 bg-border" />
-            </div>
+
 
             <div className="mb-4">
               <input
@@ -236,6 +232,12 @@ export function Login() {
               {notice ? (
                 <p className="mt-2 text-sm text-primary">{notice}</p>
               ) : null}
+            </div>
+
+            <div className="relative mb-4 flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="h-px flex-1 bg-border" />
+              {t("auth.orContinueWith")}
+              <span className="h-px flex-1 bg-border" />
             </div>
 
             <form className="min-w-0 space-y-5" onSubmit={onSubmit}>
