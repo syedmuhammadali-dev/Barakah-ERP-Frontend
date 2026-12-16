@@ -18,7 +18,7 @@ import { format, parseISO } from "date-fns";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useFieldArray, useForm } from "react-hook-form";
-import { Banknote, CreditCard, Download, Eye, Pencil, Plus, Search, ShieldCheck, ShoppingCart, Trash2, Wallet } from "lucide-react";
+import { Banknote, CreditCard, Download, Eye, Pencil, Plus, Search, ShieldCheck, ShoppingCart, Trash2, Undo2, Wallet } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -115,6 +115,10 @@ export function Sales() {
   const [editingSale, setEditingSale] = useState<Sale | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null);
   const [previewBill, setPreviewBill] = useState<BillData | null>(null);
+  const [returnTarget, setReturnTarget] = useState<Sale | null>(null);
+  const [returnReason, setReturnReason] = useState("");
+  const [refundMethod, setRefundMethod] = useState("cash");
+  const [isReturning, setIsReturning] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const createSale = useCreateSale();
@@ -126,6 +130,20 @@ export function Sales() {
 
   const { data: summary, isLoading: summaryLoading, error: summaryError } =
     useGetSalesSummary();
+
+  const handleSaleReturn = async () => {
+    if (!returnTarget || !returnReason.trim()) return;
+    setIsReturning(true);
+    try {
+      await apiRequest(`/api/sales/${returnTarget.id}/return`, { method: "POST", body: JSON.stringify({ reason: returnReason.trim(), refundMethod }) });
+      await queryClient.invalidateQueries({ queryKey: getListSalesQueryKey() });
+      await queryClient.invalidateQueries({ queryKey: getGetSalesSummaryQueryKey() });
+      toast({ title: t("sales.returnRecorded") });
+      setReturnTarget(null); setReturnReason("");
+    } catch (error) {
+      toast({ title: t("sales.returnFailed"), description: getApiErrorMessage(error), variant: "destructive" });
+    } finally { setIsReturning(false); }
+  };
   const {
     data: sales,
     isLoading: salesLoading,
@@ -977,6 +995,9 @@ export function Sales() {
                         <Button variant="ghost" size="sm" title={t("sales.editSale")} onClick={() => openEditDialog(sale)}>
                           <Pencil className="h-4 w-4" />
                         </Button>
+                        {String(sale.status) !== "returned" && <Button variant="ghost" size="sm" title={t("sales.returnSale")} onClick={() => { setReturnTarget(sale); setReturnReason(""); setRefundMethod(sale.paymentMethod); }}>
+                          <Undo2 className="h-4 w-4" />
+                        </Button>}
                         <Button
                           variant="ghost"
                           size="sm"
@@ -1006,6 +1027,17 @@ export function Sales() {
       </Card>
 
       <InvoicePreviewDialog bill={previewBill} onOpenChange={(open) => !open && setPreviewBill(null)} />
+
+      <Dialog open={Boolean(returnTarget)} onOpenChange={(open) => !open && setReturnTarget(null)}>
+        <DialogContent className="sm:max-w-105">
+          <DialogHeader><DialogTitle>{t("sales.returnSale")}</DialogTitle><DialogDescription>{t("sales.returnDescription").replace("{invoice}", returnTarget?.invoiceId ?? "")}</DialogDescription></DialogHeader>
+          <div className="space-y-4 pt-3">
+            <div className="space-y-2"><FormLabel>{t("sales.refundMethod")}</FormLabel><Select value={refundMethod} onValueChange={setRefundMethod}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{PAYMENT_METHODS.map((method) => <SelectItem key={method} value={method}>{paymentMethodLabel(method)}</SelectItem>)}</SelectContent></Select></div>
+            <div className="space-y-2"><FormLabel>{t("sales.returnReason")}</FormLabel><Input value={returnReason} onChange={(e) => setReturnReason(e.target.value)} placeholder={t("sales.returnReasonPlaceholder")} /></div>
+            <Button className="w-full" disabled={isReturning || !returnReason.trim()} onClick={handleSaleReturn}>{isReturning ? t("sales.returning") : t("sales.confirmReturn")}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <AlertDialogContent>
