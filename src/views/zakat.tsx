@@ -20,11 +20,12 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { formatMoney } from "@/lib/format";
 import { useAppLocale } from "@/lib/i18n";
+import { PaginationControls } from "@/components/pagination-controls";
 
 const formSchema = z.object({
   inventoryValue: z.coerce.number().min(0, "Must be a positive number"),
@@ -34,6 +35,8 @@ const formSchema = z.object({
 
 export function Zakat() {
   const { t } = useAppLocale();
+  const [historyPage, setHistoryPage] = useState(1);
+  const historyPageSize = 25;
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -141,6 +144,7 @@ export function Zakat() {
                   {[1, 2, 3].map(i => <Skeleton key={i} className="h-10 w-full" />)}
                 </div>
               ) : (
+                <>
                 <Table>
                   <TableHeader className="bg-muted/30">
                     <TableRow>
@@ -151,7 +155,7 @@ export function Zakat() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {(records ?? []).map((record) => {
+                    {(records ?? []).slice((historyPage - 1) * historyPageSize, historyPage * historyPageSize).map((record) => {
                       const netAssets = record.inventoryValue + record.cashOnHand - record.debts;
                       return (
                         <TableRow key={record.id}>
@@ -182,6 +186,8 @@ export function Zakat() {
                     ) : null}
                   </TableBody>
                 </Table>
+                <PaginationControls page={historyPage} pageSize={historyPageSize} total={(records ?? []).length} onPageChange={setHistoryPage} />
+                </>
               )}
             </CardContent>
           </Card>

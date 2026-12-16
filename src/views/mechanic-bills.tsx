@@ -127,6 +127,10 @@ export function MechanicBills() {
   });
   const { data: businessProfile } = useGetBusinessProfile({ query: { queryKey: ["businessProfile"], retry: false } });
   const { data: allProducts } = useListProducts();
+  const { data: mechanics = [] } = useQuery({
+    queryKey: ["mechanics"],
+    queryFn: () => apiRequest<{ id: number; name: string; status: "active" | "inactive" }[]>("/api/mechanics"),
+  });
 
   const getFilteredProducts = (query: string) => {
     if (!query.trim()) return (allProducts ?? []).slice(0, 10);
@@ -383,6 +387,12 @@ export function MechanicBills() {
                 <FormField control={form.control} name="mechanicName" render={({ field }) => (
                   <FormItem>
                     <FormLabel>{t("mechanicBills.mechanicName")}</FormLabel>
+                    {mechanics.filter((mechanic) => mechanic.status === "active").length > 0 ? (
+                      <Select value={mechanics.find((mechanic) => mechanic.name === field.value)?.id.toString() ?? "custom"} onValueChange={(value) => { if (value !== "custom") field.onChange(mechanics.find((mechanic) => mechanic.id.toString() === value)?.name ?? ""); }}>
+                        <FormControl><SelectTrigger><SelectValue placeholder={t("mechanicBills.mechanicNamePlaceholder")} /></SelectTrigger></FormControl>
+                        <SelectContent>{mechanics.filter((mechanic) => mechanic.status === "active").map((mechanic) => <SelectItem key={mechanic.id} value={mechanic.id.toString()}>{mechanic.name}</SelectItem>)}<SelectItem value="custom">{t("mechanicBills.customMechanic")}</SelectItem></SelectContent>
+                      </Select>
+                    ) : null}
                     <FormControl><Input placeholder={t("mechanicBills.mechanicNamePlaceholder")} {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>

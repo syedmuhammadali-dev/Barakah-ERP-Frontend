@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description: "Read how Barakah ERP handles privacy and data protection.",
+  alternates: { canonical: "/privacy" },
 };
 
 export default function PrivacyPage() {
@@ -37,9 +38,13 @@ export default function PrivacyPage() {
           </CardContent>
         </Card>
 
-        <div className="flex justify-start">
+        <p className="text-sm text-muted-foreground">
+          For privacy questions, contact <a className="text-primary underline-offset-4 hover:underline" href="mailto:syeadmuhammedalimazhar@gmail.com">syeadmuhammedalimazhar@gmail.com</a>.
+        </p>
+        <div className="flex flex-wrap justify-start gap-3">
+          <Button asChild variant="outline"><Link href="/contact">Contact Barakah ERP</Link></Button>
           <Button asChild>
-            <Link href="/dashboard">Back to Dashboard</Link>
+            <Link href="/">Back to Barakah ERP</Link>
           </Button>
         </div>
       </div>

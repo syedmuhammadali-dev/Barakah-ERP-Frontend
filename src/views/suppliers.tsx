@@ -24,9 +24,13 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PaginationControls } from "@/components/pagination-controls";
 
 export function Suppliers() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [supplierPage, setSupplierPage] = useState(1);
+  const [returnPage, setReturnPage] = useState(1);
+  const pageSize = 25;
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isReturnOpen, setIsReturnOpen] = useState(false);
@@ -256,6 +260,17 @@ export function Suppliers() {
   const filteredSuppliers = suppliers?.filter(s =>
     s.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
+  const visibleSuppliers = (filteredSuppliers ?? []).slice((supplierPage - 1) * pageSize, supplierPage * pageSize);
+  const visibleReturns = (returns ?? []).slice((returnPage - 1) * pageSize, returnPage * pageSize);
+  useEffect(() => setSupplierPage(1), [searchTerm]);
+  useEffect(() => {
+    const lastPage = Math.max(1, Math.ceil((filteredSuppliers ?? []).length / pageSize));
+    if (supplierPage > lastPage) setSupplierPage(lastPage);
+  }, [filteredSuppliers?.length, supplierPage]);
+  useEffect(() => {
+    const lastPage = Math.max(1, Math.ceil((returns ?? []).length / pageSize));
+    if (returnPage > lastPage) setReturnPage(lastPage);
+  }, [returns?.length, returnPage]);
 
   return (
     <div className="space-y-6">
@@ -542,10 +557,10 @@ export function Suppliers() {
 
         <TabsContent value="suppliers" className="mt-4">
           <Card>
-            <CardHeader className="pb-3 border-b border-border/50 flex flex-row items-center justify-between">
+            <CardHeader className="pb-3 border-b border-border/50 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
               <CardTitle className="text-lg">{t("suppliers.registeredSuppliers")}</CardTitle>
-              <div className="flex items-center gap-3">
-                <div className="relative w-64">
+              <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
+                <div className="relative w-full min-w-0 sm:w-64">
                   <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
                     placeholder={t("suppliers.searchSupplier")}
@@ -556,7 +571,7 @@ export function Suppliers() {
                 </div>
                 <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
                   <DialogTrigger asChild>
-                    <Button size="sm" className="h-9">
+                    <Button size="sm" className="h-9 w-full sm:w-auto">
                       <Plus className="w-4 h-4 mr-1" /> {t("suppliers.addSupplier")}
                     </Button>
                   </DialogTrigger>
@@ -677,6 +692,7 @@ export function Suppliers() {
                   {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-12 w-full" />)}
                 </div>
               ) : (
+                <>
                 <Table>
                   <TableHeader className="bg-muted/30">
                     <TableRow>
@@ -689,7 +705,7 @@ export function Suppliers() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {(filteredSuppliers ?? []).map((supplier) => (
+                    {visibleSuppliers.map((supplier) => (
                       <TableRow key={supplier.id} className="hover:bg-muted/20">
                         <TableCell className="font-medium">
                           <div className="flex items-center gap-2">
@@ -736,6 +752,8 @@ export function Suppliers() {
                     )}
                   </TableBody>
                 </Table>
+                <PaginationControls page={supplierPage} pageSize={pageSize} total={(filteredSuppliers ?? []).length} onPageChange={setSupplierPage} />
+                </>
               )}
             </CardContent>
           </Card>
@@ -758,6 +776,7 @@ export function Suppliers() {
                   {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-12 w-full" />)}
                 </div>
               ) : (
+                <>
                 <Table>
                   <TableHeader className="bg-muted/30">
                     <TableRow>
@@ -771,7 +790,7 @@ export function Suppliers() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {(returns ?? []).map((ret) => (
+                    {visibleReturns.map((ret) => (
                       <TableRow key={ret.id} className="hover:bg-muted/20">
                         <TableCell className="text-sm text-muted-foreground">{format(parseISO(ret.createdAt), 'MMM d, yyyy')}</TableCell>
                         <TableCell className="font-medium">{ret.supplierName}</TableCell>
@@ -804,6 +823,8 @@ export function Suppliers() {
                     )}
                   </TableBody>
                 </Table>
+                <PaginationControls page={returnPage} pageSize={pageSize} total={(returns ?? []).length} onPageChange={setReturnPage} />
+                </>
               )}
             </CardContent>
           </Card>

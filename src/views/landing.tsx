@@ -20,6 +20,8 @@ import { useAppLocale } from "@/lib/i18n";
 import { AppLink, useRouteTransition } from "@/components/route-transition";
 import { LanguageToggle } from "@/components/language-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { PwaInstallButton } from "@/components/pwa-install-button";
+import { CONTACT_EMAIL } from "@/lib/site";
 
 export function Landing() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -70,19 +72,21 @@ export function Landing() {
               {t("landing.navPricing")}
             </a>
           </nav>
-          <div className="flex min-w-0 shrink-0 items-center gap-1 sm:gap-4">
-            <ThemeToggle compact />
-            <LanguageToggle compact />
+          <div className="flex min-w-0 shrink-0 items-center gap-1 sm:gap-3">
+            <div className="hidden min-[360px]:flex items-center gap-1 sm:gap-2">
+              <ThemeToggle compact />
+              <LanguageToggle compact />
+            </div>
             <Button
               variant="ghost"
-              className="hidden md:inline-flex"
+              className="inline-flex h-8 px-2 text-xs min-[360px]:px-3 sm:h-9 sm:px-4 sm:text-sm"
               asChild
               data-testid="link-login"
             >
               <AppLink href="/login">{t("landing.login")}</AppLink>
             </Button>
             <Button
-              className="hidden min-h-8 px-2 text-xs font-bold sm:inline-flex sm:px-4 sm:text-sm"
+              className="hidden min-h-8 px-2 text-xs font-bold min-[480px]:inline-flex sm:px-4 sm:text-sm"
               asChild
               data-testid="button-get-started"
             >
@@ -128,8 +132,11 @@ export function Landing() {
                 asChild
                 data-testid="button-book-demo"
               >
-                <AppLink href="/login?demo=1">{t("landing.bookDemo")}</AppLink>
+                <AppLink href="/contact?plan=demo">{t("landing.bookDemo")}</AppLink>
               </Button>
+            </div>
+            <div className="mt-4 flex justify-center">
+              <PwaInstallButton />
             </div>
           </motion.div>
         </div>
@@ -294,62 +301,44 @@ export function Landing() {
           </motion.div>
 
           <motion.div
-            className="max-w-md mx-auto text-left"
-            initial={{ opacity: 0, y: 30, scale: 0.97 }}
-            whileInView={{ opacity: 1, y: 0, scale: 1 }}
-            viewport={{ once: true, amount: 0.3 }}
+            className="grid min-w-0 grid-cols-1 gap-5 text-left md:grid-cols-2 xl:grid-cols-3"
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
             transition={{ duration: 0.5, delay: 0.1 }}
           >
-            <Card className="border-primary shadow-[0_0_30px_-10px_rgba(255,193,7,0.3)] relative">
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 px-3 py-1 bg-primary text-primary-foreground text-xs font-bold rounded-full">
-                {t("landing.recommended")}
-              </div>
-              <CardContent className="p-8">
-                <h3 className="text-2xl font-bold mb-2">{t("landing.singlePlanName")}</h3>
-                <div className="flex items-baseline gap-2 mb-6">
-                  <span className="text-4xl font-bold">PKR 5,000</span>
-                  <span className="text-muted-foreground">{t("landing.perMonth")}</span>
-                </div>
-                <ul className="space-y-4 mb-8">
-                  <li className="flex items-center gap-3 text-sm">
-                    <CheckCircle2 className="w-4 h-4 text-primary" /> {t("landing.singlePlanFeature1")}
-                  </li>
-                  <li className="flex items-center gap-3 text-sm">
-                    <CheckCircle2 className="w-4 h-4 text-primary" /> {t("landing.singlePlanFeature2")}
-                  </li>
-                  <li className="flex items-center gap-3 text-sm">
-                    <CheckCircle2 className="w-4 h-4 text-primary" /> {t("landing.singlePlanFeature3")}
-                  </li>
-                  <li className="flex items-center gap-3 text-sm">
-                    <CheckCircle2 className="w-4 h-4 text-primary" /> {t("landing.singlePlanFeature4")}
-                  </li>
-                  <li className="flex items-center gap-3 text-sm">
-                    <CheckCircle2 className="w-4 h-4 text-primary" /> {t("landing.singlePlanFeature5")}
-                  </li>
-                  <li className="flex items-center gap-3 text-sm">
-                    <CheckCircle2 className="w-4 h-4 text-primary" /> {t("landing.singlePlanFeature6")}
-                  </li>
-                </ul>
-                <div className="flex flex-col gap-3">
-                  <Button
-                    className="w-full font-bold"
-                    asChild
-                    data-testid="button-plan-single"
-                  >
-                    <AppLink href="/signup">{t("landing.getStarted")}</AppLink>
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="w-full"
-                    asChild
-                    data-testid="button-plan-book-demo"
-                  >
-                    <AppLink href="/login?demo=1">{t("landing.bookDemo")}</AppLink>
-                  </Button>
-                </div>
+            <Card className="relative min-w-0 border-primary shadow-[0_0_30px_-10px_rgba(255,193,7,0.3)]">
+              <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground">{t("landing.recommended")}</div>
+              <CardContent className="p-6 sm:p-8">
+                <h3 className="mb-2 text-2xl font-bold">{t("landing.singlePlanName")}</h3>
+                <p className="mb-5 min-h-10 text-sm text-muted-foreground">{t("landing.monthlyPlanDescription")}</p>
+                <div className="mb-6 flex flex-wrap items-baseline gap-2"><span className="text-3xl font-bold sm:text-4xl">PKR 10,000</span><span className="text-muted-foreground">{t("landing.perMonth")}</span></div>
+                <ul className="mb-8 space-y-3">{["singlePlanFeature1", "singlePlanFeature2", "singlePlanFeature3", "singlePlanFeature4", "singlePlanFeature5", "singlePlanFeature6"].map((key) => <li key={key} className="flex items-start gap-3 text-sm"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{t(`landing.${key}`)}</li>)}</ul>
+                <Button className="w-full font-bold" asChild data-testid="button-plan-single"><AppLink href="/signup">{t("landing.getStarted")}</AppLink></Button>
+                <Button variant="outline" className="mt-3 w-full" asChild data-testid="button-plan-book-demo"><AppLink href="/contact?plan=demo">{t("landing.bookDemo")}</AppLink></Button>
+              </CardContent>
+            </Card>
+            <Card className="min-w-0">
+              <CardContent className="p-6 sm:p-8">
+                <h3 className="mb-2 text-2xl font-bold">{t("landing.annualPlanName")}</h3>
+                <p className="mb-5 min-h-10 text-sm text-muted-foreground">{t("landing.annualPlanDescription")}</p>
+                <div className="mb-2 flex flex-wrap items-baseline gap-2"><span className="text-3xl font-bold sm:text-4xl">PKR 100,000</span><span className="text-muted-foreground">{t("landing.perYear")}</span></div>
+                <p className="mb-6 text-sm font-medium text-primary">{t("landing.annualSaving")}</p>
+                <ul className="mb-8 space-y-3">{["singlePlanFeature1", "singlePlanFeature2", "singlePlanFeature3", "singlePlanFeature4", "singlePlanFeature5", "singlePlanFeature6"].map((key) => <li key={key} className="flex items-start gap-3 text-sm"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{t(`landing.${key}`)}</li>)}</ul>
+                <Button variant="outline" className="w-full" asChild><AppLink href="/contact?plan=annual">{t("landing.askAboutAnnual")}</AppLink></Button>
+              </CardContent>
+            </Card>
+            <Card className="min-w-0">
+              <CardContent className="p-6 sm:p-8">
+                <h3 className="mb-2 text-2xl font-bold">{t("landing.customPlanName")}</h3>
+                <p className="mb-5 min-h-10 text-sm text-muted-foreground">{t("landing.customPlanDescription")}</p>
+                <div className="mb-6 flex flex-wrap items-baseline gap-2"><span className="text-3xl font-bold sm:text-4xl">PKR 20,000</span><span className="text-muted-foreground">{t("landing.perMonth")}</span></div>
+                <ul className="mb-8 space-y-3">{["singlePlanFeature1", "singlePlanFeature2", "customFeature1", "customFeature2", "customFeature3"].map((key) => <li key={key} className="flex items-start gap-3 text-sm"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{t(`landing.${key}`)}</li>)}</ul>
+                <Button className="w-full" asChild><AppLink href="/contact?plan=custom">{t("landing.talkAboutCustom")}</AppLink></Button>
               </CardContent>
             </Card>
           </motion.div>
+          <p className="mx-auto mt-8 max-w-3xl text-center text-sm text-muted-foreground">{t("landing.noRefundPolicy")}</p>
         </div>
       </section>
 
@@ -362,17 +351,18 @@ export function Landing() {
             </div>
             Barakah ERP
           </div>
-          <div className="flex gap-6">
+          <div className="flex flex-wrap justify-center gap-x-6 gap-y-3">
             <AppLink href="/privacy" className="hover:text-foreground">
               {t("landing.footerPrivacy")}
             </AppLink>
             <AppLink href="/terms" className="hover:text-foreground">
               {t("landing.footerTerms")}
             </AppLink>
-            <AppLink href="/subscription" className="hover:text-foreground">
+            <AppLink href="/contact" className="hover:text-foreground">
               {t("landing.footerContact")}
             </AppLink>
           </div>
+          <a className="text-center hover:text-foreground" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
           <p>{"\u00A9"} {new Date().getFullYear()} Barakah ERP. {t("landing.footerRights")}</p>
         </div>
       </footer>

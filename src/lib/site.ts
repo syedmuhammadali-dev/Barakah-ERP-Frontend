@@ -1,4 +1,5 @@
 export const SITE_NAME = "Barakah ERP";
+export const CONTACT_EMAIL = "syeadmuhammedalimazhar@gmail.com";
 
 export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL ?? "https://barakah-erp.vercel.app"

@@ -20,6 +20,7 @@ import { Download, FileText, FileSpreadsheet, BarChart4, Package, Undo2, Calcula
 import { GetRevenueReportPeriod } from "@barakah/api-client-react";
 import { formatMoney, formatPercent } from "@/lib/format";
 import { useAppLocale } from "@/lib/i18n";
+import { PaginationControls } from "@/components/pagination-controls";
 
 interface SalesOverview {
   todayTotal: number;
@@ -37,6 +38,8 @@ export function Reports() {
   const { t } = useAppLocale();
   const [period, setPeriod] = useState<"week" | "month" | "year">("month");
   const [section, setSection] = useState("sales");
+  const [tablePages, setTablePages] = useState({ sales: 1, inventory: 1, returns: 1, salesmen: 1 });
+  const tablePageSize = 25;
 
   const { data: report, isLoading, error } = useGetRevenueReport({ period: period as GetRevenueReportPeriod });
   const { data: distribution } = useGetInventoryDistribution();
@@ -45,6 +48,17 @@ export function Reports() {
   const { data: products } = useListProducts();
   const { data: returns } = useListSupplierReturns();
   const { data: overview } = useGetDashboardOverview();
+
+  const pageRows = <T,>(rows: T[] | undefined, key: keyof typeof tablePages) => {
+    const values = rows ?? [];
+    const pageCount = Math.max(1, Math.ceil(values.length / tablePageSize));
+    const page = Math.min(tablePages[key], pageCount);
+    return { rows: values.slice((page - 1) * tablePageSize, page * tablePageSize), page, total: values.length };
+  };
+  const salesRows = pageRows(report?.invoices, "sales");
+  const inventoryRows = pageRows(topProducts, "inventory");
+  const returnRows = pageRows(returns, "returns");
+  const salesmanRows = pageRows(salesmen, "salesmen");
 
   const [hideMonthly, setHideMonthly] = useState(false);
   const [hideDaily, setHideDaily] = useState(false);
@@ -121,14 +135,14 @@ export function Reports() {
             <span className="ml-2 text-primary">• {section === "sales" ? t("reports.salesAnalysis") : section === "inventory" ? t("reports.inventoryStock") : section === "returns" ? t("reports.returnAudits") : section === "zakat" ? t("reports.zakatCompliance") : t("reports.salesmanKpis")}</span>
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button type="button" variant="outline" size="sm" className="border-border" onClick={() => window.print()}>
+        <div className="flex w-full min-w-0 flex-wrap gap-2 md:w-auto">
+          <Button type="button" variant="outline" size="sm" className="min-w-0 border-border" onClick={() => window.print()}>
             <FileText className="w-4 h-4 mr-2" /> {t("reports.pdf")}
           </Button>
-          <Button type="button" variant="outline" size="sm" className="border-border" onClick={downloadCsv}>
+          <Button type="button" variant="outline" size="sm" className="min-w-0 border-border" onClick={downloadCsv}>
             <FileSpreadsheet className="w-4 h-4 mr-2" /> {t("reports.excel")}
           </Button>
-          <Button type="button" variant="outline" size="sm" className="border-border" onClick={downloadCsv}>
+          <Button type="button" variant="outline" size="sm" className="min-w-0 border-border" onClick={downloadCsv}>
             <Download className="w-4 h-4 mr-2" /> {t("reports.csv")}
           </Button>
         </div>
@@ -371,6 +385,7 @@ export function Reports() {
                       {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-10 w-full" />)}
                     </div>
                   ) : (
+                    <>
                     <Table>
                       <TableHeader className="bg-muted/30">
                         <TableRow>
@@ -383,7 +398,7 @@ export function Reports() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {(report?.invoices ?? []).map((invoice, i) => (
+                        {salesRows.rows.map((invoice, i) => (
                           <TableRow key={i}>
                             <TableCell className="text-sm">{format(parseISO(invoice.date), 'MMM d, yyyy')}</TableCell>
                             <TableCell className="font-mono text-xs">{invoice.invoiceId}</TableCell>
@@ -410,6 +425,8 @@ export function Reports() {
                         ) : null}
                       </TableBody>
                     </Table>
+                    <PaginationControls page={salesRows.page} pageSize={tablePageSize} total={salesRows.total} onPageChange={(page) => setTablePages((current) => ({ ...current, sales: page }))} />
+                    </>
                   )}
                 </CardContent>
               </Card>
@@ -476,7 +493,7 @@ export function Reports() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {(topProducts ?? []).slice(0, 10).map((p) => (
+                      {inventoryRows.rows.map((p) => (
                         <TableRow key={p.id}>
                           <TableCell className="font-medium">{p.name}</TableCell>
                           <TableCell className="text-muted-foreground">{p.category}</TableCell>
@@ -486,6 +503,7 @@ export function Reports() {
                       ))}
                     </TableBody>
                   </Table>
+                  <PaginationControls page={inventoryRows.page} pageSize={tablePageSize} total={inventoryRows.total} onPageChange={(page) => setTablePages((current) => ({ ...current, inventory: page }))} />
                 </CardContent>
               </Card>
             </>
@@ -524,7 +542,7 @@ export function Reports() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {(returns ?? []).map((r) => (
+                      {returnRows.rows.map((r) => (
                         <TableRow key={r.id}>
                           <TableCell className="text-sm">{format(parseISO(r.createdAt), 'MMM d, yyyy')}</TableCell>
                           <TableCell>{r.supplierName}</TableCell>
@@ -539,6 +557,7 @@ export function Reports() {
                       ))}
                     </TableBody>
                   </Table>
+                  <PaginationControls page={returnRows.page} pageSize={tablePageSize} total={returnRows.total} onPageChange={(page) => setTablePages((current) => ({ ...current, returns: page }))} />
                 </CardContent>
               </Card>
             </>
@@ -621,7 +640,7 @@ export function Reports() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {(salesmen ?? []).map((sm) => {
+                      {salesmanRows.rows.map((sm) => {
                         const progress = Math.min(100, (sm.totalSales / sm.target) * 100) || 0;
                         return (
                           <TableRow key={sm.id}>
@@ -640,6 +659,7 @@ export function Reports() {
                       })}
                     </TableBody>
                   </Table>
+                  <PaginationControls page={salesmanRows.page} pageSize={tablePageSize} total={salesmanRows.total} onPageChange={(page) => setTablePages((current) => ({ ...current, salesmen: page }))} />
                 </CardContent>
               </Card>
             </>

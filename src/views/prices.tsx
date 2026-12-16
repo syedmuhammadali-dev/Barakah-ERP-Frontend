@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, CircleDollarSign, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { apiRequest } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 import { useAppLocale } from "@/lib/i18n";
+import { PaginationControls } from "@/components/pagination-controls";
 
 type PriceHistoryEntry = {
   id: number;
@@ -27,6 +28,7 @@ export function PriceHistory() {
   const { t, isUrdu } = useAppLocale();
   const [search, setSearch] = useState("");
   const [priceType, setPriceType] = useState<"all" | "sale" | "cost">("all");
+  const [page, setPage] = useState(1);
   const { data, isLoading, isError } = useQuery({
     queryKey: ["product-price-history"],
     queryFn: () => apiRequest<PriceHistoryEntry[]>("/api/products/price-history?limit=500"),
@@ -39,6 +41,9 @@ export function PriceHistory() {
       (!term || entry.productName.toLocaleLowerCase().includes(term)),
     );
   }, [data, priceType, search]);
+  const pageSize = 25;
+  const visibleRows = useMemo(() => rows.slice((page - 1) * pageSize, page * pageSize), [rows, page]);
+  useEffect(() => setPage(1), [search, priceType]);
 
   const typeLabel = (entry: PriceHistoryEntry) =>
     entry.priceType === "sale" ? t("priceHistory.salePrice") : t("priceHistory.costPrice");
@@ -97,7 +102,7 @@ export function PriceHistory() {
           ) : (
             <>
               <div className="space-y-3 sm:hidden">
-                {rows.map((entry) => (
+                {visibleRows.map((entry) => (
                   <article key={entry.id} className="min-w-0 rounded-lg border p-3">
                     <div className="flex min-w-0 items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -127,7 +132,7 @@ export function PriceHistory() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {rows.map((entry) => (
+                    {visibleRows.map((entry) => (
                       <TableRow key={entry.id}>
                         <TableCell className="font-medium">{entry.productName}</TableCell>
                         <TableCell><Badge variant="outline">{typeLabel(entry)}</Badge></TableCell>
@@ -140,6 +145,7 @@ export function PriceHistory() {
                   </TableBody>
                 </Table>
               </div>
+              <PaginationControls page={page} pageSize={pageSize} total={rows.length} onPageChange={setPage} />
             </>
           )}
         </CardContent>

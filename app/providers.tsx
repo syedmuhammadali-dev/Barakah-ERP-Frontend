@@ -9,6 +9,7 @@ import { LocaleProvider } from "@/lib/i18n";
 import { RouteTransitionProvider } from "@/components/route-transition";
 import { setBaseUrl } from "@barakah/api-client-react";
 import { AnnouncementBanner } from "@/components/announcement-banner";
+import { PwaRegister } from "@/components/pwa-register";
 
 setBaseUrl(null);
 
@@ -37,6 +38,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           <QueryClientProvider client={queryClient}>
             <TooltipProvider>
               <AnnouncementBanner />
+              <PwaRegister />
               {children}
               <Toaster />
             </TooltipProvider>

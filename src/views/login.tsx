@@ -19,7 +19,6 @@ import { LanguageToggle } from "@/components/language-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAppLocale } from "@/lib/i18n";
 import { readWorkbookFile } from "@/lib/export-data";
-import { GoogleIcon } from "@/components/google-icon";
 
 const GOOGLE_ERROR_MESSAGES: Record<string, string> = {
   google_unavailable: "Google sign-in is temporarily unavailable. Please try again or use email/password.",
@@ -56,39 +55,6 @@ export function Login() {
       setError(GOOGLE_ERROR_MESSAGES[code] ?? "Sign-in failed. Please try again.");
     }
   }, [searchParams]);
-
-  const demoAttempted = useRef(false);
-  useEffect(() => {
-    if (searchParams.get("demo") !== "1" || demoAttempted.current) return;
-    demoAttempted.current = true;
-    setEmail("local@barakah.dev");
-    setPassword("03182927392");
-    void (async () => {
-      setError(null);
-      setIsSubmitting(true);
-      try {
-        const response = await fetch("/api/auth/login", {
-          method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            email: "local@barakah.dev",
-            password: "03182927392",
-          }),
-        });
-        const data = await response.json().catch(() => null);
-        if (!response.ok) {
-          throw new Error(data?.error ?? "Login failed");
-        }
-        beginTransition();
-        router.replace("/dashboard");
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Login failed");
-      } finally {
-        setIsSubmitting(false);
-      }
-    })();
-  }, [beginTransition, router, searchParams]);
 
   // Only ever pre-fills the email field from an exported backup file — the
   // file never contains a password, so this can't and doesn't skip login.
@@ -161,19 +127,9 @@ export function Login() {
           <h1 className="text-5xl font-bold tracking-tight leading-tight">
             {t("auth.signInToBarakah")}
           </h1>
-          <p className="text-lg text-muted-foreground max-w-xl leading-relaxed">
-            {t("auth.demoAccountHint")}
-          </p>
-          <div className="rounded-2xl border border-border bg-muted/30 p-6 space-y-3">
-            <p className="text-sm font-medium text-muted-foreground">
-              {t("auth.demoCredentials")}
+            <p className="text-lg text-muted-foreground max-w-xl leading-relaxed">
+              {t("auth.loginAccountHint")}
             </p>
-            <p className="font-mono text-sm">{t("auth.demoEmailLabel")}: local@barakah.dev</p>
-            <p className="font-mono text-sm">{t("auth.demoPasswordLabel")}: 03182927392</p>
-            <p className="text-xs text-amber-500 dark:text-amber-400 leading-relaxed">
-              {t("auth.demoAccountWarning")}
-            </p>
-          </div>
         </div>
 
         <Card className="w-full min-w-0 border-border shadow-2xl shadow-black/20">
@@ -249,7 +205,7 @@ export function Login() {
                   autoComplete="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder="local@barakah.dev"
+                  placeholder="you@example.com"
                 />
               </div>
               <div className="space-y-2">

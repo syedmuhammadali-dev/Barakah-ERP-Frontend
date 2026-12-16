@@ -69,6 +69,8 @@ import { apiRequest } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { formatMoney, formatPercent } from "@/lib/format";
 import { useAppLocale } from "@/lib/i18n";
+import { PaginationControls } from "@/components/pagination-controls";
+import { DateRangeControls, type DateRange } from "@/components/date-range-controls";
 import { generateBillPdf, type BillData } from "@/lib/bill-pdf";
 import { InvoicePreviewDialog } from "@/components/invoice-preview-dialog";
 
@@ -107,6 +109,8 @@ type SaleFormValues = z.infer<typeof saleFormSchema>;
 export function Sales() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [salesPage, setSalesPage] = useState(1);
+  const [dateRange, setDateRange] = useState<DateRange>({ from: "", to: "" });
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingSale, setEditingSale] = useState<Sale | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null);
@@ -149,6 +153,17 @@ export function Sales() {
         .includes(normalized),
     );
   }, [sales, searchTerm]);
+  const dateFilteredSales = useMemo(() => filteredSales.filter((sale) => {
+    const saleDay = sale.saleDate.slice(0, 10);
+    return (!dateRange.from || saleDay >= dateRange.from) && (!dateRange.to || saleDay <= dateRange.to);
+  }), [filteredSales, dateRange.from, dateRange.to]);
+  const salesPageSize = 25;
+  const visibleSales = useMemo(() => dateFilteredSales.slice((salesPage - 1) * salesPageSize, salesPage * salesPageSize), [dateFilteredSales, salesPage]);
+  useEffect(() => setSalesPage(1), [searchTerm, statusFilter, dateRange.from, dateRange.to]);
+  useEffect(() => {
+    const lastPage = Math.max(1, Math.ceil(dateFilteredSales.length / salesPageSize));
+    if (salesPage > lastPage) setSalesPage(lastPage);
+  }, [dateFilteredSales.length, salesPage]);
 
   const [openProductRow, setOpenProductRow] = useState<number | null>(null);
   const [rowProductSearch, setRowProductSearch] = useState<Record<number, string>>({});
@@ -446,8 +461,8 @@ export function Sales() {
             {t("sales.description")}
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <Button variant="outline" className="border-border" onClick={handleExportCsv}>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
+          <Button variant="outline" className="w-full border-border sm:w-auto" onClick={handleExportCsv}>
             <Download className="w-4 h-4 mr-2" /> {t("sales.exportCsv")}
           </Button>
           <Dialog
@@ -459,7 +474,7 @@ export function Sales() {
           >
             <DialogTrigger asChild>
               <Button
-                className="bg-primary text-primary-foreground hover:bg-primary/90"
+                className="w-full bg-primary text-primary-foreground hover:bg-primary/90 sm:w-auto"
                 onClick={() => setEditingSale(null)}
               >
                 <ShoppingCart className="w-4 h-4 mr-2" /> {t("sales.addSale")}
@@ -473,14 +488,14 @@ export function Sales() {
                 </DialogDescription>
               </DialogHeader>
               <Form {...form}>
-                <form onSubmit={onSubmit} className="space-y-4 pt-4">
+                <form onSubmit={onSubmit} className="min-w-0 space-y-4 pt-4">
                   {!editingSale ? (
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <FormField
                         control={form.control}
                         name="invoiceId"
                         render={({ field }) => (
-                          <FormItem>
+                          <FormItem className="min-w-0">
                             <FormLabel>{t("sales.invoiceIdLabel")}</FormLabel>
                             <FormControl>
                               <Input placeholder={t("sales.invoiceIdPlaceholder")} {...field} />
@@ -493,7 +508,7 @@ export function Sales() {
                         control={form.control}
                         name="saleDate"
                         render={({ field }) => (
-                          <FormItem>
+                          <FormItem className="min-w-0">
                             <FormLabel>{t("sales.saleDateLabel")}</FormLabel>
                             <FormControl>
                               <Input type="datetime-local" {...field} />
@@ -509,7 +524,7 @@ export function Sales() {
                       control={form.control}
                       name="customerName"
                       render={({ field }) => (
-                        <FormItem>
+                          <FormItem className="min-w-0">
                           <FormLabel>{t("sales.customerName")}</FormLabel>
                           <FormControl>
                             <Input placeholder={t("sales.customerNamePlaceholder")} {...field} />
@@ -522,7 +537,7 @@ export function Sales() {
                       control={form.control}
                       name="customerPhone"
                       render={({ field }) => (
-                        <FormItem>
+                          <FormItem className="min-w-0">
                           <FormLabel>{t("sales.customerPhone")}</FormLabel>
                           <FormControl>
                             <Input placeholder={t("sales.customerPhonePlaceholder")} {...field} />
@@ -539,12 +554,12 @@ export function Sales() {
                       const query = rowProductSearch[index] ?? form.getValues(`items.${index}.productName`) ?? "";
                       const options = openProductRow === index ? getFilteredProducts(query) : [];
                       return (
-                        <div key={itemField.id} className="relative grid min-w-0 grid-cols-[minmax(0,1fr)_48px_68px_28px] items-start gap-1 sm:grid-cols-[minmax(0,1fr)_70px_110px_auto] sm:gap-2">
+                        <div key={itemField.id} className="relative grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_36px] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_70px_110px_auto] sm:gap-2">
                           <FormField
                             control={form.control}
                             name={`items.${index}.productName`}
                             render={({ field }) => (
-                              <FormItem className="relative">
+                              <FormItem className="relative col-span-full min-w-0 sm:col-span-1">
                                 <FormControl>
                                   <Input
                                     placeholder={t("sales.searchProductOrCustom")}
@@ -589,7 +604,7 @@ export function Sales() {
                             control={form.control}
                             name={`items.${index}.quantity`}
                             render={({ field }) => (
-                              <FormItem>
+                              <FormItem className="min-w-0">
                                 <FormControl>
                                   <Input type="number" min="0" step="1" placeholder={t("sales.itemQuantity")} {...field} value={field.value as number} />
                                 </FormControl>
@@ -601,7 +616,7 @@ export function Sales() {
                             control={form.control}
                             name={`items.${index}.unitPrice`}
                             render={({ field }) => (
-                              <FormItem>
+                              <FormItem className="min-w-0">
                                 <FormControl>
                                   <Input type="number" min="0" step="0.01" placeholder={t("sales.itemUnitPrice")} {...field} value={field.value as number} />
                                 </FormControl>
@@ -637,7 +652,7 @@ export function Sales() {
                       control={form.control}
                       name="salesmanId"
                       render={({ field }) => (
-                        <FormItem>
+                        <FormItem className="min-w-0">
                           <FormLabel>{t("sales.salesman")}</FormLabel>
                           <Select
                             value={field.value ?? "none"}
@@ -665,7 +680,7 @@ export function Sales() {
                       control={form.control}
                       name="paymentMethod"
                       render={({ field }) => (
-                        <FormItem>
+                        <FormItem className="min-w-0">
                           <FormLabel>{t("sales.paymentMethod")}</FormLabel>
                           <Select value={field.value} onValueChange={field.onChange}>
                             <FormControl>
@@ -692,7 +707,7 @@ export function Sales() {
                       control={form.control}
                       name="discount"
                       render={({ field }) => (
-                        <FormItem>
+                        <FormItem className="min-w-0">
                           <FormLabel>{t("sales.discount")}</FormLabel>
                           <FormControl>
                             <Input type="number" min="0" step="0.01" placeholder="0.00" {...field} value={field.value as number} />
@@ -705,7 +720,7 @@ export function Sales() {
                       control={form.control}
                       name="total"
                       render={({ field }) => (
-                        <FormItem>
+                        <FormItem className="min-w-0">
                           <FormLabel>{t("sales.totalPkr")}</FormLabel>
                           <FormControl>
                             <Input
@@ -727,11 +742,11 @@ export function Sales() {
                     />
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <Button type="button" variant="outline" onClick={handlePreviewFormInvoice}>
+                  <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+                    <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={handlePreviewFormInvoice}>
                       <Eye className="h-4 w-4 mr-2" /> {t("sales.previewInvoice")}
                     </Button>
-                    <Button type="submit" className="flex-1" disabled={createSale.isPending || updateSale.isPending}>
+                    <Button type="submit" className="w-full flex-1 sm:w-auto" disabled={createSale.isPending || updateSale.isPending}>
                       {(createSale.isPending || updateSale.isPending) ? t("sales.saving") : t("sales.saveSale")}
                     </Button>
                   </div>
@@ -873,6 +888,7 @@ export function Sales() {
               </SelectContent>
             </Select>
           </div>
+          <DateRangeControls value={dateRange} onChange={(next) => { setDateRange(next); setSalesPage(1); }} />
         </CardHeader>
         <CardContent className="p-0">
           {salesLoading ? (
@@ -882,6 +898,7 @@ export function Sales() {
               ))}
             </div>
           ) : (
+            <>
             <Table>
               <TableHeader className="bg-muted/30">
                 <TableRow>
@@ -896,7 +913,7 @@ export function Sales() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredSales.map((sale) => (
+                {visibleSales.map((sale) => (
                   <TableRow key={sale.id} className="hover:bg-muted/20">
                     <TableCell className="font-mono text-sm font-medium">
                       {sale.invoiceId}
@@ -969,7 +986,7 @@ export function Sales() {
                     </TableCell>
                   </TableRow>
                 ))}
-                {!salesLoading && filteredSales.length === 0 ? (
+                {!salesLoading && dateFilteredSales.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                       {salesError ? t("sales.transactionsUnavailable") : t("sales.noTransactions")}
@@ -978,6 +995,8 @@ export function Sales() {
                 ) : null}
               </TableBody>
             </Table>
+            <PaginationControls page={salesPage} pageSize={salesPageSize} total={dateFilteredSales.length} onPageChange={setSalesPage} />
+            </>
           )}
         </CardContent>
       </Card>

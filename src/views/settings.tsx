@@ -9,7 +9,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Store, Shield, Bell, MoonStar, MapPin, Globe, Phone, Download, Monitor, KeyRound, Hash, Plus, Trash2, Save, HardDriveDownload, ExternalLink, RefreshCw } from "lucide-react";
+import { Store, Shield, Bell, MoonStar, MapPin, Globe, Phone, Download, Monitor, KeyRound, Hash, Plus, Trash2, Save, HardDriveDownload, ExternalLink, RefreshCw, LogOut } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
@@ -54,10 +55,11 @@ const formSchema = z.object({
 export function Settings() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { t } = useAppLocale();
   const [saving, setSaving] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const handleExportData = async () => {
     setIsExporting(true);
@@ -157,7 +159,7 @@ export function Settings() {
     try {
       await updateMutation.mutateAsync({ data: { aiApiKey: apiKeyInput.trim() || null } });
       setApiKeyInput("");
-      queryClient.invalidateQueries({ queryKey: ["/api/settings"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/settings"] });
       toast({ title: t(apiKeyInput.trim() ? "settings.apiKeySaved" : "settings.apiKeyRemoved") });
     } catch (error) {
       toast({
@@ -903,6 +905,44 @@ export function Settings() {
             )}
             <p className="text-xs text-muted-foreground">{t("settings.driveBackupHint")}</p>
           </CardContent>
+        </Card>
+        <Card className="border-destructive/25">
+          <CardHeader>
+            <CardTitle>{t("nav.logout")}</CardTitle>
+            <CardDescription>Sign out of this Barakah account on this device.</CardDescription>
+          </CardHeader>
+          <CardFooter>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button type="button" variant="destructive" disabled={isLoggingOut}>
+                  <LogOut className="mr-2 h-4 w-4" />{t("nav.logout")}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{t("nav.logout")}</AlertDialogTitle>
+                  <AlertDialogDescription>Are you sure you want to log out?</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{t("common.back")}</AlertDialogCancel>
+                  <AlertDialogAction
+                    disabled={isLoggingOut}
+                    onClick={async (event) => {
+                      event.preventDefault();
+                      setIsLoggingOut(true);
+                      try {
+                        await logout();
+                      } finally {
+                        setIsLoggingOut(false);
+                      }
+                    }}
+                  >
+                    {isLoggingOut ? t("common.loading") : t("nav.logout")}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </CardFooter>
         </Card>
       </div>
     </div>

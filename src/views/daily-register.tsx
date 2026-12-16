@@ -13,6 +13,7 @@ import { apiRequest } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 import { useAppLocale } from "@/lib/i18n";
 import { useToast } from "@/hooks/use-toast";
+import { addDays, format } from "date-fns";
 
 type RegisterEntry = { id: number; direction: "in" | "out"; category: string; amount: number; description: string; createdAt: string };
 type RegisterData = {
@@ -93,10 +94,17 @@ export function DailyRegister() {
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("dailyRegister.title")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t("dailyRegister.description")}</p>
         </div>
-        <label className="flex min-w-0 flex-col gap-1 text-sm sm:w-48">
-          <span>{t("dailyRegister.date")}</span>
-          <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
-        </label>
+        <div className="flex min-w-0 flex-col gap-2 sm:items-end">
+          <label className="flex min-w-0 flex-col gap-1 text-sm sm:w-48">
+            <span>{t("dailyRegister.date")}</span>
+            <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => setDate(format(addDays(new Date(`${date}T12:00:00+05:00`), -1), "yyyy-MM-dd"))}>{t("dailyRegister.previousDay")}</Button>
+            <Button variant="outline" size="sm" disabled={date >= todayInPakistan()} onClick={() => setDate(format(addDays(new Date(`${date}T12:00:00+05:00`), 1), "yyyy-MM-dd"))}>{t("dailyRegister.nextDay")}</Button>
+            <Button variant="ghost" size="sm" onClick={() => setDate(todayInPakistan())}>{t("dailyRegister.today")}</Button>
+          </div>
+        </div>
       </div>
 
       {isLoading ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)}</div> : null}

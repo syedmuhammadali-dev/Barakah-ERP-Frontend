@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Search, WalletCards } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +15,8 @@ import { apiRequest } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 import { useAppLocale } from "@/lib/i18n";
 import { useToast } from "@/hooks/use-toast";
+import { PaginationControls } from "@/components/pagination-controls";
+import { DateRangeControls, type DateRange } from "@/components/date-range-controls";
 
 type Expense = {
   id: number; title: string; category: string; vendorName: string | null; amount: number; paidAmount: number;
@@ -30,6 +32,8 @@ export function Expenses() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
+  const [dateRange, setDateRange] = useState<DateRange>({ from: "", to: "" });
+  const [page, setPage] = useState(1);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
   const [form, setForm] = useState<ExpenseForm>(emptyExpenseForm);
@@ -39,8 +43,19 @@ export function Expenses() {
   const { data, isLoading, isError } = useQuery({ queryKey, queryFn: () => apiRequest<Expense[]>("/api/expenses") });
   const rows = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
-    return (data ?? []).filter((expense) => !term || [expense.title, expense.category, expense.vendorName ?? ""].some((value) => value.toLocaleLowerCase().includes(term)));
-  }, [data, search]);
+    return (data ?? []).filter((expense) =>
+      (!dateRange.from || expense.expenseDate >= dateRange.from) &&
+      (!dateRange.to || expense.expenseDate <= dateRange.to) &&
+      (!term || [expense.title, expense.category, expense.vendorName ?? ""].some((value) => value.toLocaleLowerCase().includes(term))),
+    );
+  }, [data, dateRange.from, dateRange.to, search]);
+  const pageSize = 25;
+  const visibleRows = useMemo(() => rows.slice((page - 1) * pageSize, page * pageSize), [rows, page]);
+  useEffect(() => setPage(1), [search]);
+  useEffect(() => {
+    const lastPage = Math.max(1, Math.ceil(rows.length / pageSize));
+    if (page > lastPage) setPage(lastPage);
+  }, [page, rows.length]);
   const posted = rows.filter((expense) => expense.status === "posted");
   const total = posted.reduce((sum, expense) => sum + expense.amount, 0);
   const paid = posted.reduce((sum, expense) => sum + expense.paidAmount, 0);
@@ -99,7 +114,7 @@ export function Expenses() {
       <Card className="min-w-0">
         <CardHeader className="flex flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div><CardTitle className="flex items-center gap-2 text-base sm:text-lg"><WalletCards className="h-5 w-5 text-primary" />{t("expenses.title")}</CardTitle><CardDescription>{data?.length ?? 0} records</CardDescription></div>
-          <div className="relative min-w-0 sm:w-64"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("priceHistory.search")} /></div>
+          <div className="flex min-w-0 flex-col gap-2 sm:w-auto"><div className="relative min-w-0 sm:w-64"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("priceHistory.search")} /></div><DateRangeControls value={dateRange} onChange={(next) => { setDateRange(next); setPage(1); }} /></div>
         </CardHeader>
         <CardContent className="min-w-0 px-3 sm:px-6">
           {isLoading ? <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14 w-full" />)}</div> : null}
@@ -107,13 +122,14 @@ export function Expenses() {
           {!isLoading && !isError && rows.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">{t("expenses.empty")}</p> : null}
           {!isLoading && !isError && rows.length > 0 ? <>
             <div className="space-y-3 sm:hidden">
-              {rows.map((expense) => <article key={expense.id} className="min-w-0 rounded-lg border p-3">
+              {visibleRows.map((expense) => <article key={expense.id} className="min-w-0 rounded-lg border p-3">
                 <div className="flex min-w-0 items-start justify-between gap-2"><div className="min-w-0"><p className="break-words font-medium">{expense.title}</p><p className="mt-1 break-words text-xs text-muted-foreground">{expense.category}{expense.vendorName ? ` · ${expense.vendorName}` : ""}</p></div><Badge variant={expense.status === "posted" ? "outline" : "secondary"}>{expense.status === "posted" ? t("expenses.posted") : t("expenses.cancelled")}</Badge></div>
                 <div className="mt-3 grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 text-sm"><div className="min-w-0"><p className="text-xs text-muted-foreground">{t("expenses.amount")}</p><p className="break-words font-semibold">{formatMoney(expense.amount)}</p></div><div className="min-w-0"><p className="text-xs text-muted-foreground">{t("expenses.balance")}</p><p className="break-words">{formatMoney(Math.max(0, expense.amount - expense.paidAmount))}</p></div><div className="min-w-0"><p className="text-xs text-muted-foreground">{t("expenses.date")}</p><p>{expense.expenseDate}</p></div><div className="min-w-0"><p className="text-xs text-muted-foreground">{t("expenses.paymentMethod")}</p><p className="break-words">{methodLabel(expense.paymentMethod)}</p></div></div>
                 {expense.status === "posted" ? <div className="mt-3 flex flex-wrap justify-end gap-2"><Button size="sm" variant="outline" onClick={() => startEdit(expense)}><Pencil className="mr-1 h-3.5 w-3.5" />{t("expenses.edit")}</Button><Button size="sm" variant="ghost" onClick={() => setCancelTarget(expense)}>{t("expenses.cancel")}</Button></div> : null}
               </article>)}
             </div>
-            <div className="hidden sm:block"><Table><TableHeader><TableRow><TableHead>{t("expenses.titleField")}</TableHead><TableHead>{t("expenses.category")}</TableHead><TableHead>{t("expenses.date")}</TableHead><TableHead>{t("expenses.amount")}</TableHead><TableHead>{t("expenses.paid")}</TableHead><TableHead>{t("expenses.balance")}</TableHead><TableHead>{t("expenses.status")}</TableHead><TableHead /></TableRow></TableHeader><TableBody>{rows.map((expense) => <TableRow key={expense.id}><TableCell className="font-medium">{expense.title}<div className="text-xs text-muted-foreground">{expense.vendorName}</div></TableCell><TableCell>{expense.category}</TableCell><TableCell className="whitespace-nowrap">{expense.expenseDate}</TableCell><TableCell>{formatMoney(expense.amount)}</TableCell><TableCell>{formatMoney(expense.paidAmount)}</TableCell><TableCell>{formatMoney(Math.max(0, expense.amount - expense.paidAmount))}</TableCell><TableCell><Badge variant={expense.status === "posted" ? "outline" : "secondary"}>{expense.status === "posted" ? t("expenses.posted") : t("expenses.cancelled")}</Badge></TableCell><TableCell>{expense.status === "posted" ? <div className="flex gap-1"><Button size="sm" variant="ghost" onClick={() => startEdit(expense)} aria-label={t("expenses.edit")}><Pencil className="h-4 w-4" /></Button><Button size="sm" variant="ghost" onClick={() => setCancelTarget(expense)}>{t("expenses.cancel")}</Button></div> : null}</TableCell></TableRow>)}</TableBody></Table></div>
+            <div className="hidden sm:block"><Table><TableHeader><TableRow><TableHead>{t("expenses.titleField")}</TableHead><TableHead>{t("expenses.category")}</TableHead><TableHead>{t("expenses.date")}</TableHead><TableHead>{t("expenses.amount")}</TableHead><TableHead>{t("expenses.paid")}</TableHead><TableHead>{t("expenses.balance")}</TableHead><TableHead>{t("expenses.status")}</TableHead><TableHead /></TableRow></TableHeader><TableBody>{visibleRows.map((expense) => <TableRow key={expense.id}><TableCell className="font-medium">{expense.title}<div className="text-xs text-muted-foreground">{expense.vendorName}</div></TableCell><TableCell>{expense.category}</TableCell><TableCell className="whitespace-nowrap">{expense.expenseDate}</TableCell><TableCell>{formatMoney(expense.amount)}</TableCell><TableCell>{formatMoney(expense.paidAmount)}</TableCell><TableCell>{formatMoney(Math.max(0, expense.amount - expense.paidAmount))}</TableCell><TableCell><Badge variant={expense.status === "posted" ? "outline" : "secondary"}>{expense.status === "posted" ? t("expenses.posted") : t("expenses.cancelled")}</Badge></TableCell><TableCell>{expense.status === "posted" ? <div className="flex gap-1"><Button size="sm" variant="ghost" onClick={() => startEdit(expense)} aria-label={t("expenses.edit")}><Pencil className="h-4 w-4" /></Button><Button size="sm" variant="ghost" onClick={() => setCancelTarget(expense)}>{t("expenses.cancel")}</Button></div> : null}</TableCell></TableRow>)}</TableBody></Table></div>
+            <PaginationControls page={page} pageSize={pageSize} total={rows.length} onPageChange={setPage} />
           </> : null}
         </CardContent>
       </Card>

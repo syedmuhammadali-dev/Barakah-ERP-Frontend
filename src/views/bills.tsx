@@ -2,15 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  getListBillsQueryKey,
   useCreateBill,
   useDeleteBill,
-  useListBills,
   useListProducts,
   getGetInventorySummaryQueryKey,
   getListProductsQueryKey,
 } from "@barakah/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -47,6 +45,9 @@ import { formatMoney } from "@/lib/format";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { useAppLocale } from "@/lib/i18n";
 import { extractBillItemsFromFile } from "@/lib/bill-ocr";
+import { PaginationControls } from "@/components/pagination-controls";
+import type { Bill } from "@barakah/api-client-react";
+import { DateRangeControls, type DateRange } from "@/components/date-range-controls";
 
 const billItemSchema = z.object({
   productId: z.string().optional(),
@@ -82,8 +83,20 @@ export function Bills() {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [openProductRow, setOpenProductRow] = useState<number | null>(null);
   const [rowProductSearch, setRowProductSearch] = useState<Record<number, string>>({});
+  const [purchasePage, setPurchasePage] = useState(1);
+  const purchasePageSize = 25;
+  const [dateRange, setDateRange] = useState<DateRange>({ from: "", to: "" });
 
-  const { data: bills, isLoading, error } = useListBills();
+  const { data: purchaseData, isLoading, error } = useQuery({
+    queryKey: ["purchasePage", purchasePage, dateRange.from, dateRange.to],
+    queryFn: () => {
+      const params = new URLSearchParams({ limit: String(purchasePageSize), offset: String((purchasePage - 1) * purchasePageSize) });
+      if (dateRange.from) params.set("from", dateRange.from);
+      if (dateRange.to) params.set("to", dateRange.to);
+      return apiRequest<{ items: Bill[]; total: number }>(`/api/bills/page?${params}`);
+    },
+  });
+  const bills = purchaseData?.items;
   const editingBill = useMemo(() => bills?.find((b) => b.id === editingBillId) ?? null, [bills, editingBillId]);
   const { data: allProducts } = useListProducts();
   const createBill = useCreateBill();
@@ -270,8 +283,9 @@ export function Bills() {
           description: t("bills.billSaved").replace("{name}", values.supplierName),
         });
       }
-      await queryClient.invalidateQueries({ queryKey: getListBillsQueryKey() });
+      await queryClient.invalidateQueries({ queryKey: ["purchasePage"] });
       await queryClient.invalidateQueries({ queryKey: getListProductsQueryKey() });
+      await queryClient.invalidateQueries({ queryKey: ["productsPage"] });
       await queryClient.invalidateQueries({ queryKey: getGetInventorySummaryQueryKey() });
       resetForm();
       setEditingBillId(null);
@@ -291,7 +305,7 @@ export function Bills() {
     if (!deleteTarget) return;
     try {
       await deleteBill.mutateAsync({ id: deleteTarget.id });
-      await queryClient.invalidateQueries({ queryKey: getListBillsQueryKey() });
+      await queryClient.invalidateQueries({ queryKey: ["purchasePage"] });
       setDeleteTarget(null);
     } catch (error) {
       toast({ title: t("bills.unableToSaveBill"), description: getApiErrorMessage(error), variant: "destructive" });
@@ -547,7 +561,10 @@ export function Bills() {
 
       <Card>
         <CardHeader className="pb-3 border-b border-border/50">
-          <CardTitle className="flex items-center gap-2"><Receipt className="w-5 h-5 text-primary" /> {t("bills.title")}</CardTitle>
+          <div className="flex min-w-0 flex-col gap-3">
+            <CardTitle className="flex items-center gap-2"><Receipt className="w-5 h-5 text-primary" /> {t("bills.title")}</CardTitle>
+            <DateRangeControls value={dateRange} onChange={(next) => { setDateRange(next); setPurchasePage(1); }} />
+          </div>
         </CardHeader>
         <CardContent className="p-0">
           {isLoading ? (
@@ -555,6 +572,7 @@ export function Bills() {
               {[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}
             </div>
           ) : (
+            <>
             <Table>
               <TableHeader className="bg-muted/30">
                 <TableRow>
@@ -636,6 +654,8 @@ export function Bills() {
                 ) : null}
               </TableBody>
             </Table>
+            <PaginationControls page={purchasePage} pageSize={purchasePageSize} total={purchaseData?.total ?? 0} onPageChange={setPurchasePage} />
+            </>
           )}
         </CardContent>
       </Card>

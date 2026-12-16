@@ -8,7 +8,7 @@ import {
   useGetInventorySummary,
   useUpdateProduct,
   useDeleteProduct,
-  useListProducts,
+  type Product,
   useGetBusinessProfile,
   useGetSettings,
 } from "@barakah/api-client-react";
@@ -41,6 +41,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Label } from "@/components/ui/label";
 import { useAppLocale } from "@/lib/i18n";
+import { PaginationControls } from "@/components/pagination-controls";
 
 function productStatusLabel(t: (key: string) => string, status: string): string {
   switch (status) {
@@ -60,6 +61,7 @@ function productStatusLabel(t: (key: string) => string, status: string): string 
 export function Inventory() {
   const { t } = useAppLocale();
   const [searchTerm, setSearchTerm] = useState("");
+  const [productPage, setProductPage] = useState(1);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -108,15 +110,28 @@ export function Inventory() {
   const priceCodeMap = shopSettings?.priceCodeMap ?? [];
 
   const { data: summary, isLoading: summaryLoading, error: summaryError } = useGetInventorySummary();
-  const { data: products, isLoading: productsLoading, error: productsError } = useListProducts({ search: searchTerm.length > 2 ? searchTerm : undefined });
-  const { data: allProducts } = useListProducts();
+  const productSearch = searchTerm.trim().length > 2 ? searchTerm.trim() : "";
+  const productPageSize = 25;
+  const { data: productPageData, isLoading: productsLoading, error: productsError } = useQuery({
+    queryKey: ["productsPage", productPage, productSearch],
+    queryFn: () => apiRequest<{ items: Product[]; total: number }>(
+      `/api/products/page?limit=${productPageSize}&offset=${(productPage - 1) * productPageSize}${productSearch ? `&search=${encodeURIComponent(productSearch)}` : ""}`,
+    ),
+  });
+  const products = productPageData?.items ?? [];
+  useEffect(() => setProductPage(1), [productSearch]);
+  useEffect(() => {
+    if (!productPageData) return;
+    const lastPage = Math.max(1, Math.ceil((productPageData?.total ?? 0) / productPageSize));
+    if (productPage > lastPage) setProductPage(lastPage);
+  }, [productPageData, productPage]);
   const productNameSuggestions = useMemo(
-    () => Array.from(new Set((allProducts ?? []).map((p) => p.name))),
-    [allProducts],
+    () => Array.from(new Set(products.map((p) => p.name))),
+    [products],
   );
   const categorySuggestions = useMemo(
-    () => Array.from(new Set((allProducts ?? []).map((p) => p.category).filter(Boolean))),
-    [allProducts],
+    () => Array.from(new Set(products.map((p) => p.category).filter(Boolean))),
+    [products],
   );
 
   const productFormSchema = useMemo(() => z.object({
@@ -242,6 +257,7 @@ export function Inventory() {
         },
       });
       await queryClient.invalidateQueries({ queryKey: getListProductsQueryKey() });
+      await queryClient.invalidateQueries({ queryKey: ["productsPage"] });
       await queryClient.invalidateQueries({ queryKey: getGetInventorySummaryQueryKey() });
       toast({ title: t("inventory.productUpdated"), description: t("inventory.productUpdatedDescription").replace("{name}", values.name) });
       setIsEditOpen(false);
@@ -263,6 +279,7 @@ export function Inventory() {
         data: { stockLevel: newStockLevel, maxStock: selectedProduct.maxStock },
       });
       await queryClient.invalidateQueries({ queryKey: getListProductsQueryKey() });
+      await queryClient.invalidateQueries({ queryKey: ["productsPage"] });
       await queryClient.invalidateQueries({ queryKey: getGetInventorySummaryQueryKey() });
       toast({ title: t("inventory.stockAdjustedToast"), description: t("inventory.stockAdjustedDescription").replace("{name}", selectedProduct.name).replace("{level}", String(newStockLevel)) });
       setIsAdjustOpen(false);
@@ -281,6 +298,7 @@ export function Inventory() {
     try {
       await deleteProduct.mutateAsync({ id: deleteTarget.id });
       await queryClient.invalidateQueries({ queryKey: getListProductsQueryKey() });
+      await queryClient.invalidateQueries({ queryKey: ["productsPage"] });
       await queryClient.invalidateQueries({ queryKey: getGetInventorySummaryQueryKey() });
       toast({ title: t("inventory.productDeleted"), description: t("inventory.productDeletedDescription").replace("{name}", deleteTarget.name) });
       setDeleteTarget(null);
@@ -312,6 +330,7 @@ export function Inventory() {
         },
       });
       await queryClient.invalidateQueries({ queryKey: getListProductsQueryKey() });
+      await queryClient.invalidateQueries({ queryKey: ["productsPage"] });
       await queryClient.invalidateQueries({ queryKey: getGetInventorySummaryQueryKey() });
       toast({ title: t("inventory.productAdded"), description: t("inventory.productAddedDescription").replace("{name}", values.name) });
       form.reset();
@@ -333,7 +352,7 @@ export function Inventory() {
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
           <Button variant="outline" asChild>
-            <AppLink href="/bills">
+            <AppLink href="/purchases">
               <Upload className="w-4 h-4 mr-2" /> {t("inventory.bulkUploadBill")}
             </AppLink>
           </Button>
@@ -716,9 +735,10 @@ export function Inventory() {
       <ImportProductsDialog
         open={isImportOpen}
         onOpenChange={setIsImportOpen}
-        existingSkus={(allProducts ?? []).map((p) => p.sku)}
+        existingSkus={products.map((p) => p.sku)}
         onImported={() => {
           queryClient.invalidateQueries({ queryKey: getListProductsQueryKey() });
+          queryClient.invalidateQueries({ queryKey: ["productsPage"] });
           queryClient.invalidateQueries({ queryKey: getGetInventorySummaryQueryKey() });
         }}
       />
@@ -795,7 +815,7 @@ export function Inventory() {
               placeholder={t("inventory.searchSku")}
               className="pl-9 bg-muted/50 border-none"
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => { setProductPage(1); setSearchTerm(e.target.value); }}
             />
           </div>
         </CardHeader>
@@ -818,7 +838,7 @@ export function Inventory() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {(products ?? []).map((product) => {
+                {products.map((product) => {
                   const stockPercent = product.maxStock > 0
                     ? Math.min(100, Math.round((product.stockLevel / product.maxStock) * 100))
                     : 0;
@@ -852,7 +872,7 @@ export function Inventory() {
                       <TableCell className="font-mono text-xs text-muted-foreground">{product.priceCode || "—"}</TableCell>
                       <TableCell>
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs font-medium">{product.stockLevel} / {product.maxStock}</span>
+                          <span className="text-xs font-medium">{product.stockLevel}</span>
                           <span className="text-xs text-muted-foreground">{stockPercent}%</span>
                         </div>
                         <Progress
@@ -903,7 +923,7 @@ export function Inventory() {
                     </TableRow>
                   );
                 })}
-                {!productsLoading && (products ?? []).length === 0 ? (
+                {!productsLoading && products.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                       {productsError ? t("inventory.productsUnavailable") : t("inventory.noProducts")}
@@ -913,6 +933,14 @@ export function Inventory() {
               </TableBody>
             </Table>
           )}
+          {!productsLoading ? (
+            <PaginationControls
+              page={productPage}
+              pageSize={productPageSize}
+              total={(products ?? []).length}
+              onPageChange={setProductPage}
+            />
+          ) : null}
         </CardContent>
       </Card>
     </div>

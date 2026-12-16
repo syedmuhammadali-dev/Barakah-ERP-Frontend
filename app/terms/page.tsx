@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 export const metadata: Metadata = {
   title: "Terms of Service",
   description: "Review the terms for using Barakah ERP.",
+  alternates: { canonical: "/terms" },
 };
 
 export default function TermsPage() {
@@ -21,7 +22,7 @@ export default function TermsPage() {
         </div>
 
         <Card>
-          <CardContent className="space-y-4 p-6 leading-relaxed text-sm text-muted-foreground">
+          <CardContent className="space-y-5 p-6 leading-relaxed text-sm text-muted-foreground">
             <p>
               Use the platform only for lawful business operations and keep
               account credentials secure.
@@ -32,15 +33,30 @@ export default function TermsPage() {
               records.
             </p>
             <p>
-              We may update these terms when the product or legal requirements
-              change.
+              Plan prices and included features are shown on the public pricing
+              page. Custom software changes are scoped and agreed with you
+              before work begins.
+            </p>
+            <section className="space-y-2">
+              <h2 className="text-base font-semibold text-foreground">Payments and refunds</h2>
+              <p>
+                All plan payments are final and non-refundable in every
+                circumstance, including monthly, annual, and customized plans.
+                Annual billing is PKR 100,000 paid once for 12 months of the
+                PKR 10,000 per month All-in-One plan. Review the selected plan
+                and scope before paying.
+              </p>
+            </section>
+            <p>
+              Contact <a className="text-primary underline-offset-4 hover:underline" href="mailto:syeadmuhammedalimazhar@gmail.com">syeadmuhammedalimazhar@gmail.com</a> with questions. We may update these terms when the product or legal requirements change.
             </p>
           </CardContent>
         </Card>
 
-        <div className="flex justify-start">
+        <div className="flex flex-wrap justify-start gap-3">
+          <Button asChild variant="outline"><Link href="/contact">Contact Barakah ERP</Link></Button>
           <Button asChild>
-            <Link href="/dashboard">Back to Dashboard</Link>
+            <Link href="/">Back to Barakah ERP</Link>
           </Button>
         </div>
       </div>

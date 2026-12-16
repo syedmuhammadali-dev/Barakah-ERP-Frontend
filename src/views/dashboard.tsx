@@ -1,6 +1,6 @@
 "use client";
 
-import { useGetBusinessProfile, useGetDashboardOverview, useGetRevenueReport, useGetInventoryDistribution, useGetTopProducts, useListAuditLog, useListSales } from "@barakah/api-client-react";
+import { useGetBusinessProfile, useGetDashboardOverview, useGetRevenueReport, useGetInventoryDistribution, useGetTopProducts, useListSales } from "@barakah/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from "recharts";
@@ -19,7 +19,6 @@ export function Dashboard() {
   const { data: distribution, isLoading: distributionLoading, error: distributionError } = useGetInventoryDistribution();
   const { data: topProducts, isLoading: topProductsLoading, error: topProductsError } = useGetTopProducts();
   const { data: recentSales, isLoading: salesLoading, error: salesError } = useListSales();
-  const { data: auditLog, isLoading: auditLoading, error: auditError } = useListAuditLog();
 
   const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 
@@ -282,35 +281,6 @@ export function Dashboard() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-1 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("dashboard.auditLog")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {auditLoading ? (
-              <Skeleton className="h-28 w-full" />
-            ) : (
-              <div className="space-y-2">
-                {(auditLog ?? []).slice(0, 3).map((entry) => (
-                  <div key={entry.id} className="rounded-lg border border-border/60 p-3">
-                    <div className="flex items-center justify-between gap-4">
-                      <p className="font-medium">{entry.action}</p>
-                      <p className="text-xs text-muted-foreground">{format(new Date(entry.createdAt), "MMM d, yyyy")}</p>
-                    </div>
-                    <p className="text-sm text-muted-foreground mt-1">{entry.description}</p>
-                  </div>
-                ))}
-                {!auditLoading && (auditLog ?? []).length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    {auditError ? t("dashboard.auditLogUnavailable") : t("dashboard.noAuditEntries")}
-                  </p>
-                ) : null}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
     </div>
   );
 }

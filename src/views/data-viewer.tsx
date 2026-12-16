@@ -12,6 +12,7 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { readWorkbookFile, downloadSheetsAsExcel } from "@/lib/export-data";
 import { useAppLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { PaginationControls } from "@/components/pagination-controls";
 
 type SheetData = Record<string, Record<string, unknown>[]>;
 
@@ -36,6 +37,8 @@ export function DataViewer() {
   const [isLoading, setIsLoading] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [editingCell, setEditingCell] = useState<{ row: number; column: string } | null>(null);
+  const [rowPage, setRowPage] = useState(1);
+  const rowPageSize = 50;
 
   const columns = useMemo(() => {
     if (!sheets || !activeSheet) return [];
@@ -48,6 +51,10 @@ export function DataViewer() {
   }, [sheets, activeSheet]);
 
   const activeRows = activeSheet ? sheets?.[activeSheet] ?? [] : [];
+  const visibleRows = activeRows.slice((rowPage - 1) * rowPageSize, rowPage * rowPageSize);
+  const rowOffset = (rowPage - 1) * rowPageSize;
+
+  useEffect(() => setRowPage(1), [activeSheet]);
 
   // Native browser warning if the user tries to close/reload/navigate away
   // with unsaved edits — the only part of "warn before losing edits" a
@@ -217,26 +224,28 @@ export function DataViewer() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {activeRows.map((row, rowIndex) => (
-                      <TableRow key={rowIndex}>
+                    {visibleRows.map((row, rowIndex) => {
+                      const actualRowIndex = rowOffset + rowIndex;
+                      return (
+                      <TableRow key={actualRowIndex}>
                         {columns.map((column) => {
                           const isEditing =
-                            editingCell?.row === rowIndex && editingCell?.column === column;
+                            editingCell?.row === actualRowIndex && editingCell?.column === column;
                           return (
                             <TableCell
                               key={column}
                               className="whitespace-nowrap text-sm cursor-text group"
-                              onClick={() => !isEditing && setEditingCell({ row: rowIndex, column })}
+                              onClick={() => !isEditing && setEditingCell({ row: actualRowIndex, column })}
                             >
                               {isEditing ? (
                                 <Input
                                   autoFocus
                                   defaultValue={String(row[column] ?? "")}
                                   className="h-7 px-1 py-0"
-                                  onBlur={(event) => commitCellEdit(rowIndex, column, event.target.value)}
+                                  onBlur={(event) => commitCellEdit(actualRowIndex, column, event.target.value)}
                                   onKeyDown={(event) => {
                                     if (event.key === "Enter") {
-                                      commitCellEdit(rowIndex, column, event.currentTarget.value);
+                                      commitCellEdit(actualRowIndex, column, event.currentTarget.value);
                                     } else if (event.key === "Escape") {
                                       setEditingCell(null);
                                     }
@@ -252,11 +261,13 @@ export function DataViewer() {
                           );
                         })}
                       </TableRow>
-                    ))}
+                      );
+                    })}
                   </TableBody>
                 </Table>
               )}
             </ScrollArea>
+            <PaginationControls page={rowPage} pageSize={rowPageSize} total={activeRows.length} onPageChange={setRowPage} />
           </Card>
         </div>
       )}

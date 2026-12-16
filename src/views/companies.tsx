@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Building2, Factory, Mail, MapPin, Pencil, Phone, Plus, Search, Trash2, Globe } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +15,7 @@ import { apiRequest } from "@/lib/api";
 import { useAppLocale } from "@/lib/i18n";
 import { useToast } from "@/hooks/use-toast";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { PaginationControls } from "@/components/pagination-controls";
 
 type Company = { id: number; name: string; contactName: string | null; email: string | null; phone: string | null; website: string | null; address: string | null; notes: string | null; productCount: number };
 type CompanyForm = Omit<Company, "id" | "productCount">;
@@ -25,6 +26,7 @@ export function Companies() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Company | null>(null);
   const [form, setForm] = useState<CompanyForm>(emptyForm);
@@ -35,6 +37,13 @@ export function Companies() {
     const term = search.trim().toLocaleLowerCase();
     return (data ?? []).filter((company) => [company.name, company.contactName ?? "", company.phone ?? "", company.email ?? ""].some((value) => value.toLocaleLowerCase().includes(term)));
   }, [data, search]);
+  const pageSize = 6;
+  const visibleRows = useMemo(() => rows.slice((page - 1) * pageSize, page * pageSize), [rows, page]);
+  useEffect(() => setPage(1), [search]);
+  useEffect(() => {
+    const lastPage = Math.max(1, Math.ceil(rows.length / pageSize));
+    if (page > lastPage) setPage(lastPage);
+  }, [page, rows.length]);
   const refresh = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey }),
@@ -91,7 +100,7 @@ export function Companies() {
           {isError ? <p className="py-8 text-center text-sm text-destructive">{t("companies.loadFailed")}</p> : null}
           {!isLoading && !isError && !rows.length ? <p className="py-8 text-center text-sm text-muted-foreground">{t("companies.empty")}</p> : null}
           {!isLoading && !isError && rows.length ? <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {rows.map((company) => <article key={company.id} className="min-w-0 rounded-xl border p-4">
+            {visibleRows.map((company) => <article key={company.id} className="min-w-0 rounded-xl border p-4">
               <div className="flex min-w-0 items-start justify-between gap-3"><div className="flex min-w-0 items-start gap-3"><div className="rounded-lg bg-primary/10 p-2 text-primary"><Building2 className="h-5 w-5" /></div><div className="min-w-0"><h2 className="break-words font-semibold">{company.name}</h2>{company.contactName ? <p className="break-words text-sm text-muted-foreground">{company.contactName}</p> : null}</div></div><Badge variant="secondary" className="shrink-0">{company.productCount} {t("companies.products")}</Badge></div>
               <div className="mt-4 space-y-2 text-sm text-muted-foreground">
                 {company.phone ? <p className="flex min-w-0 items-center gap-2 break-all"><Phone className="h-4 w-4 shrink-0" />{company.phone}</p> : null}
@@ -102,6 +111,7 @@ export function Companies() {
               <div className="mt-4 flex flex-wrap justify-end gap-2 border-t pt-3"><Button size="sm" variant="outline" onClick={() => beginEdit(company)}><Pencil className="mr-1 h-3.5 w-3.5" />{t("companies.edit")}</Button><Button size="sm" variant="ghost" disabled={company.productCount > 0} title={company.productCount > 0 ? t("companies.linkedDelete") : undefined} onClick={() => setDeleteTarget(company)}><Trash2 className="mr-1 h-3.5 w-3.5" />{t("companies.delete")}</Button></div>
             </article>)}
           </div> : null}
+          {!isLoading && !isError ? <PaginationControls page={page} pageSize={pageSize} total={rows.length} onPageChange={setPage} /> : null}
         </CardContent>
       </Card>
 

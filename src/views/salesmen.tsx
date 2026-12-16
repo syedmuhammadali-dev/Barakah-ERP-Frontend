@@ -24,6 +24,7 @@ import { formatMoney } from "@/lib/format";
 import { apiRequest } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { useAppLocale } from "@/lib/i18n";
+import { PaginationControls } from "@/components/pagination-controls";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
@@ -43,6 +44,7 @@ type SalesmanFormValues = z.infer<typeof formSchema>;
 export function Salesmen() {
   const { t } = useAppLocale();
   const [searchTerm, setSearchTerm] = useState("");
+  const [page, setPage] = useState(1);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedSalesmanId, setSelectedSalesmanId] = useState<number | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null);
@@ -62,6 +64,13 @@ export function Salesmen() {
       salesman.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       salesman.initials.toLowerCase().includes(searchTerm.toLowerCase()),
   );
+  const pageSize = 25;
+  const visibleSalesmen = (filteredSalesmen ?? []).slice((page - 1) * pageSize, page * pageSize);
+  useEffect(() => setPage(1), [searchTerm]);
+  useEffect(() => {
+    const lastPage = Math.max(1, Math.ceil((filteredSalesmen ?? []).length / pageSize));
+    if (page > lastPage) setPage(lastPage);
+  }, [filteredSalesmen?.length, page]);
 
   const form = useForm({
     resolver: zodResolver(formSchema),
@@ -452,6 +461,7 @@ export function Salesmen() {
               ))}
             </div>
           ) : (
+            <>
             <Table>
               <TableHeader className="bg-muted/30">
                 <TableRow>
@@ -464,7 +474,7 @@ export function Salesmen() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {(filteredSalesmen ?? []).map((salesman) => {
+                {visibleSalesmen.map((salesman) => {
                   const progress = Math.min(100, (salesman.totalSales / salesman.target) * 100) || 0;
                   return (
                     <TableRow key={salesman.id} className="hover:bg-muted/20">
@@ -523,6 +533,8 @@ export function Salesmen() {
                 )}
               </TableBody>
             </Table>
+            <PaginationControls page={page} pageSize={pageSize} total={(filteredSalesmen ?? []).length} onPageChange={setPage} />
+            </>
           )}
         </CardContent>
       </Card>

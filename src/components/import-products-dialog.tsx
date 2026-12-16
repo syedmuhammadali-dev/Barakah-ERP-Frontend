@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,7 @@ import { apiRequest } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { useToast } from "@/hooks/use-toast";
 import { useAppLocale } from "@/lib/i18n";
+import { PaginationControls } from "@/components/pagination-controls";
 import {
   extractRowsFromFile,
   validateImportRows,
@@ -42,6 +43,12 @@ export function ImportProductsDialog({ open, onOpenChange, existingSkus, onImpor
   const [fileName, setFileName] = useState<string | null>(null);
   const [isParsing, setIsParsing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [page, setPage] = useState(1);
+  const pageSize = 25;
+  useEffect(() => {
+    const lastPage = Math.max(1, Math.ceil(rows.length / pageSize));
+    if (page > lastPage) setPage(lastPage);
+  }, [page, rows.length]);
 
   const existingSkuSet = useMemo(
     () => new Set(existingSkus.map((sku) => sku.trim().toLowerCase())),
@@ -53,6 +60,7 @@ export function ImportProductsDialog({ open, onOpenChange, existingSkus, onImpor
     setFileName(null);
     setIsParsing(false);
     setIsSaving(false);
+    setPage(1);
   };
 
   const handleOpenChange = (next: boolean) => {
@@ -225,7 +233,7 @@ export function ImportProductsDialog({ open, onOpenChange, existingSkus, onImpor
                 </TableHeader>
                 <TableBody>
                   <AnimatePresence initial={false}>
-                    {rows.map((row) => (
+                    {rows.slice((page - 1) * pageSize, page * pageSize).map((row) => (
                       <motion.tr
                         key={row.id}
                         initial={{ opacity: 0, y: -6 }}
@@ -268,6 +276,7 @@ export function ImportProductsDialog({ open, onOpenChange, existingSkus, onImpor
                 </TableBody>
               </Table>
             </div>
+            <PaginationControls page={page} pageSize={pageSize} total={rows.length} onPageChange={setPage} />
             {rows.some((row) => row.issues.length > 0) ? (
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <AlertTriangle className="w-3.5 h-3.5 text-amber-500" /> {t("inventory.importIssuesHint")}
