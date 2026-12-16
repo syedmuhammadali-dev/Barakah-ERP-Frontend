@@ -224,7 +224,11 @@ export function Sales() {
         salesmanId: editingSale.salesmanId ? String(editingSale.salesmanId) : "none",
         paymentMethod: editingSale.paymentMethod,
         discount: editingSale.discount,
-        total: editingSale.total,
+        // The API stores total inclusive of generic tax, while the edit form
+        // accepts a pre-tax total and lets the backend recalculate tax.
+        total: editingSale.items && editingSale.items.length > 0
+          ? Math.max(0, editingSale.items.reduce((sum: number, item: NonNullable<Sale["items"]>[number]) => sum + Number(item.quantity) * Number(item.unitPrice), 0) - Number(editingSale.discount || 0))
+          : editingSale.total,
         items: editingSale.items && editingSale.items.length > 0
           ? editingSale.items.map((item: NonNullable<Sale["items"]>[number]) => ({
             productId: item.productId ? String(item.productId) : "",
