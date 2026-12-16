@@ -151,7 +151,8 @@ const messages = {
       description: "A dedicated workspace for future tax settings and reporting.",
       workspaceTitle: "Tax workspace",
       status: "Not configured",
-      placeholder: "This page is reserved for tax features. No tax rules, calculations, payment-method charges, or tax filings are active yet.",
+      activeRate: "Current generic sales tax rate",
+      placeholder: "This rate is applied to new and edited sales for every payment method. SRB integration and tax filing are intentionally not enabled.",
     },
     dailyRegister: {
       title: "Daily Register",
@@ -1263,7 +1264,8 @@ const messages = {
       description: "آئندہ ٹیکس سیٹنگز اور رپورٹس کے لیے مخصوص جگہ۔",
       workspaceTitle: "ٹیکس ورک اسپیس",
       status: "ابھی سیٹ اپ نہیں",
-      placeholder: "یہ صفحہ مستقبل کے ٹیکس فیچرز کے لیے رکھا گیا ہے۔ فی الحال ٹیکس کے اصول، حساب، ادائیگی کے طریقوں پر چارج یا ٹیکس فائلنگ فعال نہیں ہے۔",
+      activeRate: "موجودہ عمومی سیلز ٹیکس ریٹ",
+      placeholder: "یہ ریٹ ہر ادائیگی کے طریقے کے لیے نئی اور تبدیل شدہ سیلز پر لاگو ہوتا ہے۔ SRB انٹیگریشن اور ٹیکس فائلنگ فعال نہیں ہے۔",
     },
     dailyRegister: {
       title: "روزانہ کیش رجسٹر",
