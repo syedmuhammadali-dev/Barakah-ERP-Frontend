@@ -90,6 +90,7 @@ export function Inventory() {
   const [isAdjustOpen, setIsAdjustOpen] = useState(false);
   const [adjustDelta, setAdjustDelta] = useState(0);
   const [adjustReason, setAdjustReason] = useState("");
+  const [historyPage, setHistoryPage] = useState(1);
   const [addExtraFields, setAddExtraFields] = useState<Record<string, string>>({});
   const [editExtraFields, setEditExtraFields] = useState<Record<string, string>>({});
   const [addImageUrl, setAddImageUrl] = useState<string | null>(null);
@@ -110,6 +111,11 @@ export function Inventory() {
   const priceCodeMap = shopSettings?.priceCodeMap ?? [];
 
   const { data: summary, isLoading: summaryLoading, error: summaryError } = useGetInventorySummary();
+  const historyQuery = useQuery<{ data: Array<{ id: number; beforeStock: number; quantityDelta: number; afterStock: number; reason: string; createdAt: string }>; pagination: { page: number; limit: number; total: number; totalPages: number } }>({
+    queryKey: ["stockAdjustments", selectedProduct?.id, historyPage],
+    enabled: isHistoryOpen && Boolean(selectedProduct?.id),
+    queryFn: () => apiRequest(`/api/products/stock-adjustments?productId=${selectedProduct!.id}&page=${historyPage}&limit=8`),
+  });
   const productSearch = searchTerm.trim().length > 2 ? searchTerm.trim() : "";
   const productPageSize = 25;
   const { data: productPageData, isLoading: productsLoading, error: productsError } = useQuery({
@@ -230,6 +236,7 @@ export function Inventory() {
 
   const openHistory = (product: typeof selectedProduct) => {
     setSelectedProduct(product);
+    setHistoryPage(1);
     setIsHistoryOpen(true);
   };
 
@@ -274,13 +281,14 @@ export function Inventory() {
     }
     const newStockLevel = computeAdjustedStock(selectedProduct.stockLevel, adjustDelta);
     try {
-      await updateProduct.mutateAsync({
-        id: selectedProduct.id,
-        data: { stockLevel: newStockLevel, maxStock: selectedProduct.maxStock },
+      await apiRequest(`/api/products/${selectedProduct.id}/stock-adjustments`, {
+        method: "POST",
+        body: JSON.stringify({ quantityDelta: adjustDelta, reason: adjustReason.trim() }),
       });
       await queryClient.invalidateQueries({ queryKey: getListProductsQueryKey() });
       await queryClient.invalidateQueries({ queryKey: ["productsPage"] });
       await queryClient.invalidateQueries({ queryKey: getGetInventorySummaryQueryKey() });
+      await queryClient.invalidateQueries({ queryKey: ["stockAdjustments", selectedProduct.id] });
       toast({ title: t("inventory.stockAdjustedToast"), description: t("inventory.stockAdjustedDescription").replace("{name}", selectedProduct.name).replace("{level}", String(newStockLevel)) });
       setIsAdjustOpen(false);
       setSelectedProduct(null);
@@ -674,8 +682,8 @@ export function Inventory() {
             <p className="text-xs text-muted-foreground">
               {t("inventory.newStockLevel").replace("{level}", String(computeAdjustedStock(selectedProduct?.stockLevel ?? 0, adjustDelta)))}
             </p>
-            <Button type="button" className="w-full" disabled={updateProduct.isPending || adjustDelta === 0} onClick={handleAdjustStock}>
-              {updateProduct.isPending ? t("inventory.saving") : t("inventory.adjustStock")}
+            <Button type="button" className="w-full" disabled={adjustDelta === 0 || !adjustReason.trim()} onClick={handleAdjustStock}>
+              {t("inventory.adjustStock")}
             </Button>
           </div>
         </DialogContent>
@@ -710,9 +718,16 @@ export function Inventory() {
               <span className="text-muted-foreground">{t("inventory.status")}</span>
               <span className="font-medium">{selectedProduct ? productStatusLabel(t, selectedProduct.status) : t("inventory.na")}</span>
             </div>
-            <p className="text-xs text-muted-foreground pt-2">
-              {t("inventory.historyNote")}
-            </p>
+            <div className="overflow-x-auto rounded-lg border">
+              <Table>
+                <TableHeader><TableRow><TableHead>{t("inventory.historyDate")}</TableHead><TableHead>{t("inventory.historyChange")}</TableHead><TableHead>{t("inventory.historyReason")}</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  {historyQuery.data?.data.map((entry) => <TableRow key={entry.id}><TableCell className="whitespace-nowrap text-xs">{new Date(entry.createdAt).toLocaleString()}</TableCell><TableCell className="whitespace-nowrap">{entry.beforeStock} → {entry.afterStock} <span className="text-xs text-muted-foreground">({entry.quantityDelta > 0 ? "+" : ""}{entry.quantityDelta})</span></TableCell><TableCell className="min-w-32 break-words">{entry.reason}</TableCell></TableRow>)}
+                  {!historyQuery.isLoading && !historyQuery.data?.data.length && <TableRow><TableCell colSpan={3} className="py-5 text-center text-muted-foreground">{t("inventory.historyEmpty")}</TableCell></TableRow>}
+                </TableBody>
+              </Table>
+            </div>
+            {historyQuery.data?.pagination && <PaginationControls page={historyPage} pageSize={8} total={historyQuery.data.pagination.total} onPageChange={setHistoryPage} />}
           </div>
         </DialogContent>
       </Dialog>
