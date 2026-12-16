@@ -63,7 +63,7 @@ export function Contact() {
   };
 
   return (
-    <main className="min-h-screen bg-background px-3 py-8 text-foreground sm:px-6 sm:py-14">
+    <main className="min-h-screen overflow-x-hidden bg-background px-3 py-8 text-foreground sm:px-6 sm:py-14">
       <div className="mx-auto w-full max-w-2xl">
         <AppLink href="/" className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> {t("landing.contactBackHome")}
@@ -72,7 +72,7 @@ export function Contact() {
           <CardHeader className="space-y-3 p-5 sm:p-8">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Mail className="h-5 w-5" /></div>
             <CardTitle className="text-2xl sm:text-3xl">{t("landing.contactTitle")}</CardTitle>
-            <CardDescription className="text-sm leading-relaxed">{t("landing.contactDescription")}</CardDescription>
+            <CardDescription className="break-words text-sm leading-relaxed">{t("landing.contactDescription")}</CardDescription>
           </CardHeader>
           <CardContent className="p-5 pt-0 sm:p-8 sm:pt-0">
             <form onSubmit={submitInquiry} className="space-y-5">
