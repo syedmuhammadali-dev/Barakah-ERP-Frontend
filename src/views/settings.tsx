@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useGetSettings, useUpdateSettings, useGetBusinessProfile, useUpdateBusinessProfile } from "@barakah/api-client-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@barakah/auth-web";
@@ -84,6 +84,63 @@ export function Settings() {
 
   const [apiKeyInput, setApiKeyInput] = useState("");
   const [savingApiKey, setSavingApiKey] = useState(false);
+  const [aiModels, setAiModels] = useState<{ id: string; name: string; contextLength: number | null; free: boolean; supportsTools: boolean }[]>([]);
+  const [aiProvider, setAiProvider] = useState<"openai" | "openrouter" | null>(null);
+  const [selectedModel, setSelectedModel] = useState("");
+  const [modelsLoading, setModelsLoading] = useState(false);
+  const [modelsError, setModelsError] = useState("");
+  const modelsKeyRef = useRef<string | null>(null);
+  const settingsWithAi = settings as (typeof settings & { aiModel?: string | null }) | undefined;
+
+  const loadAiModels = async (apiKey?: string, autoSelect = true) => {
+    setModelsLoading(true);
+    setModelsError("");
+    try {
+      const result = await apiRequest<{
+        provider: "openai" | "openrouter";
+        models: { id: string; name: string; contextLength: number | null; free: boolean; supportsTools: boolean }[];
+        recommendedModel: string | null;
+      }>("/api/settings/ai/models", {
+        method: "POST",
+        body: JSON.stringify(apiKey ? { apiKey } : {}),
+      });
+      setAiModels(result.models);
+      setAiProvider(result.provider);
+      modelsKeyRef.current = apiKey ?? null;
+      setSelectedModel((prev) =>
+        autoSelect && result.recommendedModel
+          ? result.recommendedModel
+          : prev && result.models.some((model) => model.id === prev)
+            ? prev
+            : result.recommendedModel ?? prev,
+      );
+      return result;
+    } catch (error) {
+      setModelsError(getApiErrorMessage(error));
+      throw error;
+    } finally {
+      setModelsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (settingsWithAi?.aiModel) setSelectedModel(settingsWithAi.aiModel);
+  }, [settingsWithAi?.aiModel]);
+
+  useEffect(() => {
+    if (settingsWithAi?.hasCustomApiKey) {
+      void loadAiModels(undefined, false).catch(() => undefined);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settingsWithAi?.hasCustomApiKey]);
+
+  const handleLoadAiModels = async () => {
+    try {
+      await loadAiModels(apiKeyInput.trim() || undefined, true);
+    } catch {
+      // error shown inline
+    }
+  };
   const [priceCodeRows, setPriceCodeRows] = useState<{ digit: string; letter: string }[]>([]);
   const [savingPriceCode, setSavingPriceCode] = useState(false);
   const [disconnectingDrive, setDisconnectingDrive] = useState(false);
@@ -155,12 +212,28 @@ export function Settings() {
   }, [settings]);
 
   const handleSaveApiKey = async () => {
+    const typedKey = apiKeyInput.trim();
+    if (!typedKey && !settingsWithAi?.hasCustomApiKey) {
+      toast({
+        title: t("settings.apiKeySaveFailed"),
+        description: t("settings.apiKeyRequired"),
+        variant: "destructive",
+      });
+      return;
+    }
     setSavingApiKey(true);
     try {
-      await updateMutation.mutateAsync({ data: { aiApiKey: apiKeyInput.trim() || null } });
+      let modelToSave = selectedModel;
+      if (typedKey && (modelsKeyRef.current !== typedKey || !modelToSave)) {
+        const result = await loadAiModels(typedKey, true);
+        modelToSave = result.recommendedModel ?? "";
+      }
+      const payload: Record<string, unknown> = { aiModel: modelToSave || null };
+      if (typedKey) payload.aiApiKey = typedKey;
+      await updateMutation.mutateAsync({ data: payload as never });
       setApiKeyInput("");
       await queryClient.invalidateQueries({ queryKey: ["/api/settings"] });
-      toast({ title: t(apiKeyInput.trim() ? "settings.apiKeySaved" : "settings.apiKeyRemoved") });
+      toast({ title: t("settings.modelSaved") });
     } catch (error) {
       toast({
         title: t("settings.apiKeySaveFailed"),
@@ -691,23 +764,66 @@ export function Settings() {
           <p className="text-sm text-muted-foreground">{t("settings.aiAssistantDescription")}</p>
         </div>
         <Card className="md:col-span-3">
-          <CardContent className="pt-6 space-y-3">
+          <CardContent className="pt-6 space-y-4">
             <p className="text-sm text-muted-foreground">
-              {settings?.hasCustomApiKey ? t("settings.apiKeySet") : t("settings.apiKeyNotSet")}
+              {settingsWithAi?.hasCustomApiKey ? t("settings.apiKeySet") : t("settings.apiKeyNotSet")}
             </p>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <Input
-                type="password"
-                placeholder={t("settings.apiKeyPlaceholder")}
-                value={apiKeyInput}
-                onChange={(e) => setApiKeyInput(e.target.value)}
-                className="flex-1"
-                disabled={isLoading}
-              />
-              <Button type="button" onClick={handleSaveApiKey} disabled={savingApiKey || isLoading}>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">{t("settings.apiKeyLabel")}</label>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <Input
+                  type="password"
+                  placeholder={t("settings.apiKeyPlaceholder")}
+                  value={apiKeyInput}
+                  onChange={(e) => setApiKeyInput(e.target.value)}
+                  className="flex-1"
+                  disabled={isLoading}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleLoadAiModels}
+                  disabled={modelsLoading || savingApiKey || isLoading || (!apiKeyInput.trim() && !settingsWithAi?.hasCustomApiKey)}
+                >
+                  {modelsLoading ? t("settings.loadingModels") : t("settings.loadModels")}
+                </Button>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-sm font-medium">{t("settings.aiModelLabel")}</label>
+                {aiProvider ? (
+                  <span className="text-xs text-muted-foreground">
+                    {t("settings.providerLabel")}: {aiProvider === "openai" ? "OpenAI" : "OpenRouter"}
+                  </span>
+                ) : null}
+              </div>
+              <Select value={selectedModel} onValueChange={setSelectedModel} disabled={modelsLoading || aiModels.length === 0}>
+                <SelectTrigger>
+                  <SelectValue placeholder={t("settings.aiModelPlaceholder")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {selectedModel && !aiModels.some((model) => model.id === selectedModel) ? (
+                    <SelectItem value={selectedModel}>{selectedModel}</SelectItem>
+                  ) : null}
+                  {aiModels.map((model) => (
+                    <SelectItem key={model.id} value={model.id}>
+                      {model.id}{model.free ? ` (${t("settings.modelFree")})` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {modelsError ? (
+                <p className="text-xs text-destructive">{modelsError}</p>
+              ) : (
+                <p className="text-xs text-muted-foreground">{t("settings.aiModelHint")}</p>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Button type="button" onClick={handleSaveApiKey} disabled={savingApiKey || modelsLoading || isLoading}>
                 {t("settings.saveApiKey")}
               </Button>
-              {settings?.hasCustomApiKey ? (
+              {settingsWithAi?.hasCustomApiKey ? (
                 <Button
                   type="button"
                   variant="outline"
@@ -715,7 +831,12 @@ export function Settings() {
                     setApiKeyInput("");
                     setSavingApiKey(true);
                     try {
-                      await updateMutation.mutateAsync({ data: { aiApiKey: null } });
+                      await updateMutation.mutateAsync({ data: { aiApiKey: null, aiModel: null } as never });
+                      setAiModels([]);
+                      setAiProvider(null);
+                      setSelectedModel("");
+                      setModelsError("");
+                      modelsKeyRef.current = null;
                       queryClient.invalidateQueries({ queryKey: ["/api/settings"] });
                       toast({ title: t("settings.apiKeyRemoved") });
                     } catch (error) {
@@ -724,7 +845,7 @@ export function Settings() {
                       setSavingApiKey(false);
                     }
                   }}
-                  disabled={savingApiKey || isLoading}
+                  disabled={savingApiKey || modelsLoading || isLoading}
                 >
                   {t("settings.removeApiKey")}
                 </Button>

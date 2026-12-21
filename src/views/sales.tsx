@@ -13,7 +13,7 @@ import {
   useGetBusinessProfile,
   type Sale,
 } from "@barakah/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -95,6 +95,7 @@ const saleItemSchema = z.object({
 const saleFormSchema = z.object({
   invoiceId: z.string().optional().default(""),
   saleDate: z.string().optional().default(""),
+  customerId: z.string().optional().default(""),
   customerName: z.string().optional().default(""),
   customerPhone: z.string().optional().default(""),
   salesmanId: z.string().optional(),
@@ -105,6 +106,13 @@ const saleFormSchema = z.object({
 });
 
 type SaleFormValues = z.infer<typeof saleFormSchema>;
+
+type CustomerOption = {
+  id: number;
+  name: string;
+  contactEmail: string | null;
+  totalPurchases: number;
+};
 
 export function Sales() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -125,6 +133,10 @@ export function Sales() {
   const updateSale = useUpdateSale();
   const { data: salesmen } = useListSalesmen();
   const { data: allProducts } = useListProducts();
+  const { data: customers } = useQuery({
+    queryKey: ["customers"],
+    queryFn: () => apiRequest<CustomerOption[]>("/api/customers"),
+  });
   const { data: businessProfile } = useGetBusinessProfile({ query: { queryKey: ["businessProfile"], retry: false } });
   const { t } = useAppLocale();
 
@@ -197,6 +209,7 @@ export function Sales() {
   const defaultFormValues: SaleFormValues = {
     invoiceId: "",
     saleDate: "",
+    customerId: "",
     customerName: "",
     customerPhone: "",
     salesmanId: "none",
@@ -237,6 +250,7 @@ export function Sales() {
     if (!isAddOpen) return;
     if (editingSale) {
       form.reset({
+        customerId: editingSale.customerId ? String(editingSale.customerId) : "",
         customerName: editingSale.customerName,
         customerPhone: editingSale.customerPhone ?? "",
         salesmanId: editingSale.salesmanId ? String(editingSale.salesmanId) : "none",
@@ -305,6 +319,7 @@ export function Sales() {
             invoiceId: values.invoiceId?.trim() || undefined,
             saleDate: values.saleDate ? new Date(values.saleDate).toISOString() : undefined,
           }),
+      customerId: values.customerId ? Number(values.customerId) : null,
       customerName: values.customerName?.trim() || "Walk-in Customer",
       customerPhone: values.customerPhone?.trim() || undefined,
       salesmanId:
@@ -541,6 +556,45 @@ export function Sales() {
                       />
                     </div>
                   ) : null}
+                  <FormField
+                    control={form.control}
+                    name="customerId"
+                    render={({ field }) => (
+                      <FormItem className="min-w-0">
+                        <FormLabel>{t("sales.savedCustomer")}</FormLabel>
+                        <Select
+                          value={field.value || "none"}
+                          onValueChange={(value) => {
+                            if (value === "none") {
+                              field.onChange("");
+                              return;
+                            }
+                            field.onChange(value);
+                            const customer = (customers ?? []).find((item) => String(item.id) === value);
+                            if (customer) {
+                              form.setValue("customerName", customer.name);
+                              form.setValue("customerPhone", "");
+                            }
+                          }}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder={t("sales.savedCustomerPlaceholder")} />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="none">{t("sales.walkInCustomer")}</SelectItem>
+                            {(customers ?? []).map((customer) => (
+                              <SelectItem key={customer.id} value={String(customer.id)}>
+                                {customer.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <FormField
                       control={form.control}
@@ -549,7 +603,14 @@ export function Sales() {
                           <FormItem className="min-w-0">
                           <FormLabel>{t("sales.customerName")}</FormLabel>
                           <FormControl>
-                            <Input placeholder={t("sales.customerNamePlaceholder")} {...field} />
+                            <Input
+                              placeholder={t("sales.customerNamePlaceholder")}
+                              {...field}
+                              onChange={(event) => {
+                                field.onChange(event);
+                                form.setValue("customerId", "");
+                              }}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
