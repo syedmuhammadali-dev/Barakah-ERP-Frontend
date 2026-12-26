@@ -688,16 +688,6 @@ export interface AuditEntry {
 
 export type AuthorizationSessionHeaderParameter = string;
 
-export type BeginBrowserLoginParams = {
-  returnTo?: string;
-};
-
-export type HandleBrowserLoginCallbackParams = {
-  code?: string;
-  state?: string;
-  iss?: string;
-};
-
 export type ListProductsParams = {
   /**
    * @nullable
