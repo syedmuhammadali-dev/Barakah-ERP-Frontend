@@ -111,6 +111,7 @@ type CustomerOption = {
   id: number;
   name: string;
   contactEmail: string | null;
+  contactPhone?: string | null;
   totalPurchases: number;
 };
 
@@ -150,6 +151,7 @@ export function Sales() {
       await apiRequest(`/api/sales/${returnTarget.id}/return`, { method: "POST", body: JSON.stringify({ reason: returnReason.trim(), refundMethod }) });
       await queryClient.invalidateQueries({ queryKey: getListSalesQueryKey() });
       await queryClient.invalidateQueries({ queryKey: getGetSalesSummaryQueryKey() });
+      await queryClient.invalidateQueries({ queryKey: ["customers"] });
       toast({ title: t("sales.returnRecorded") });
       setReturnTarget(null); setReturnReason("");
     } catch (error) {
@@ -312,6 +314,10 @@ export function Sales() {
   };
 
   const onSubmit = form.handleSubmit(async (values) => {
+    if (values.paymentMethod === "credit" && !values.customerId) {
+      toast({ title: t("sales.creditCustomerRequired"), variant: "destructive" });
+      return;
+    }
     const payload = {
       ...(editingSale
         ? {}
@@ -353,6 +359,7 @@ export function Sales() {
       }
       await queryClient.invalidateQueries({ queryKey: getListSalesQueryKey() });
       await queryClient.invalidateQueries({ queryKey: getGetSalesSummaryQueryKey() });
+      await queryClient.invalidateQueries({ queryKey: ["customers"] });
       form.reset(defaultFormValues);
       setRowProductSearch({});
       setIsTotalManual(false);
@@ -378,6 +385,7 @@ export function Sales() {
       await apiRequest(`/api/sales/${deleteTarget.id}`, { method: "DELETE" });
       await queryClient.invalidateQueries({ queryKey: getListSalesQueryKey() });
       await queryClient.invalidateQueries({ queryKey: getGetSalesSummaryQueryKey() });
+      await queryClient.invalidateQueries({ queryKey: ["customers"] });
       toast({ title: t("sales.saleDeleted") });
       setDeleteTarget(null);
     } catch (error) {
@@ -573,7 +581,7 @@ export function Sales() {
                             const customer = (customers ?? []).find((item) => String(item.id) === value);
                             if (customer) {
                               form.setValue("customerName", customer.name);
-                              form.setValue("customerPhone", "");
+                              form.setValue("customerPhone", customer.contactPhone ?? "");
                             }
                           }}
                         >

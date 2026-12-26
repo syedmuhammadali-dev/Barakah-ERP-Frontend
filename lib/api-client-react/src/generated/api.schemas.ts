@@ -599,7 +599,12 @@ export interface Customer {
   name: string;
   /** @nullable */
   contactEmail?: string | null;
+  /** @nullable */
+  contactPhone?: string | null;
+  /** @nullable */
+  address?: string | null;
   totalPurchases: number;
+  balance: number;
   createdAt: string;
 }
 
@@ -608,6 +613,29 @@ export interface CustomerInput {
   name: string;
   /** @nullable */
   contactEmail?: string | null;
+  /** @nullable */
+  contactPhone?: string | null;
+  /** @nullable */
+  address?: string | null;
+}
+
+export interface CustomerLedgerEntry {
+  id: string;
+  type: "credit_sale" | "sale_return" | "receipt" | "refund";
+  description: string;
+  /** @nullable */
+  invoiceId?: string | null;
+  /** @nullable */
+  paymentMethod?: string | null;
+  amount: number;
+  balance: number;
+  createdAt: string;
+}
+
+export interface CustomerLedger {
+  customerId: number;
+  balance: number;
+  entries: CustomerLedgerEntry[];
 }
 
 export interface PriceCodeMapEntry {
