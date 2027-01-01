@@ -195,7 +195,6 @@ export function Sales() {
       });
       await queryClient.invalidateQueries({ queryKey: getListSalesQueryKey() });
       await queryClient.invalidateQueries({ queryKey: getGetSalesSummaryQueryKey() });
-      await queryClient.invalidateQueries({ queryKey: ["customers"] });
       await queryClient.invalidateQueries({ queryKey: ["saleReturns", returnTarget.id] });
       toast({ title: t("sales.returnRecorded") });
       setReturnTarget(null); setReturnReason(""); setReturnQuantities({});
@@ -413,7 +412,6 @@ export function Sales() {
       }
       await queryClient.invalidateQueries({ queryKey: getListSalesQueryKey() });
       await queryClient.invalidateQueries({ queryKey: getGetSalesSummaryQueryKey() });
-      await queryClient.invalidateQueries({ queryKey: ["customers"] });
       form.reset(defaultFormValues);
       setRowProductSearch({});
       setIsTotalManual(false);
@@ -439,7 +437,6 @@ export function Sales() {
       await apiRequest(`/api/sales/${deleteTarget.id}`, { method: "DELETE" });
       await queryClient.invalidateQueries({ queryKey: getListSalesQueryKey() });
       await queryClient.invalidateQueries({ queryKey: getGetSalesSummaryQueryKey() });
-      await queryClient.invalidateQueries({ queryKey: ["customers"] });
       toast({ title: t("sales.saleDeleted") });
       setDeleteTarget(null);
     } catch (error) {

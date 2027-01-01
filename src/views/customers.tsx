@@ -214,7 +214,6 @@ export function Customers() {
       jazzcash: "sales.paymentJazzcash",
       easypaisa: "sales.paymentEasypaisa",
       sadapay: "sales.paymentSadapay",
-      credit: "sales.paymentCredit",
       other: "sales.paymentOther",
     };
     return key[method] ? t(key[method]) : method;
@@ -282,7 +281,6 @@ export function Customers() {
                     <TableRow>
                       <TableHead>{t("customers.name")}</TableHead>
                       <TableHead>{t("customers.phone")}</TableHead>
-                      <TableHead>{t("customers.address")}</TableHead>
                       <TableHead>{t("customers.email")}</TableHead>
                       <TableHead>{t("customers.totalPurchases")}</TableHead>
                       <TableHead>{t("customers.balance")}</TableHead>
@@ -294,7 +292,6 @@ export function Customers() {
                       <TableRow key={item.id}>
                         <TableCell className="font-medium">{item.name}</TableCell>
                         <TableCell>{item.contactPhone || "—"}</TableCell>
-                        <TableCell>{item.address || "—"}</TableCell>
                         <TableCell>{item.contactEmail || "—"}</TableCell>
                         <TableCell className="tabular-nums">{formatMoney(item.totalPurchases)}</TableCell>
                         <TableCell className="tabular-nums">{balanceLabel(item.balance)}</TableCell>
@@ -340,10 +337,8 @@ export function Customers() {
                         <div className="min-w-0">
                           <p className="truncate font-medium">{item.name}</p>
                           <p className="truncate text-sm text-muted-foreground">
-                            {item.contactPhone || "—"}
+                            {item.contactPhone || item.contactEmail || "—"}
                           </p>
-                          {item.contactEmail ? <p className="truncate text-xs text-muted-foreground">{item.contactEmail}</p> : null}
-                          {item.address ? <p className="truncate text-xs text-muted-foreground">{item.address}</p> : null}
                         </div>
                       </div>
                       <div className="shrink-0 text-right text-sm">
