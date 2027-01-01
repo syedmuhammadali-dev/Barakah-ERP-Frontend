@@ -127,7 +127,34 @@ export function Sales() {
   const [returnTarget, setReturnTarget] = useState<Sale | null>(null);
   const [returnReason, setReturnReason] = useState("");
   const [refundMethod, setRefundMethod] = useState("cash");
+  const [returnQuantities, setReturnQuantities] = useState<Record<number, number>>({});
   const [isReturning, setIsReturning] = useState(false);
+
+  const { data: returnableData } = useQuery<{
+    saleId: number;
+    remainingAmount: number;
+    items: {
+      saleItemId: number;
+      productName: string;
+      quantity: number;
+      returnedQuantity: number;
+      remainingQuantity: number;
+      unitPrice: number;
+    }[];
+  }>({
+    queryKey: ["saleReturns", returnTarget?.id],
+    enabled: Boolean(returnTarget?.id),
+    queryFn: () => apiRequest(`/api/sales/${returnTarget!.id}/returns`),
+  });
+
+  useEffect(() => {
+    if (!returnableData) return;
+    const defaults: Record<number, number> = {};
+    for (const item of returnableData.items) {
+      defaults[item.saleItemId] = item.remainingQuantity;
+    }
+    setReturnQuantities(defaults);
+  }, [returnableData]);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const createSale = useCreateSale();
@@ -146,14 +173,32 @@ export function Sales() {
 
   const handleSaleReturn = async () => {
     if (!returnTarget || !returnReason.trim()) return;
+    const selectedItems = (returnableData?.items ?? [])
+      .map((item) => ({
+        saleItemId: item.saleItemId,
+        quantity: Number(returnQuantities[item.saleItemId] ?? 0),
+      }))
+      .filter((item) => item.quantity > 0);
+    if ((returnableData?.items.length ?? 0) > 0 && selectedItems.length === 0) {
+      toast({ title: t("sales.returnFailed"), description: t("sales.selectReturnItem"), variant: "destructive" });
+      return;
+    }
     setIsReturning(true);
     try {
-      await apiRequest(`/api/sales/${returnTarget.id}/return`, { method: "POST", body: JSON.stringify({ reason: returnReason.trim(), refundMethod }) });
+      await apiRequest(`/api/sales/${returnTarget.id}/return`, {
+        method: "POST",
+        body: JSON.stringify({
+          reason: returnReason.trim(),
+          refundMethod,
+          ...(selectedItems.length > 0 ? { items: selectedItems } : {}),
+        }),
+      });
       await queryClient.invalidateQueries({ queryKey: getListSalesQueryKey() });
       await queryClient.invalidateQueries({ queryKey: getGetSalesSummaryQueryKey() });
       await queryClient.invalidateQueries({ queryKey: ["customers"] });
+      await queryClient.invalidateQueries({ queryKey: ["saleReturns", returnTarget.id] });
       toast({ title: t("sales.returnRecorded") });
-      setReturnTarget(null); setReturnReason("");
+      setReturnTarget(null); setReturnReason(""); setReturnQuantities({});
     } catch (error) {
       toast({ title: t("sales.returnFailed"), description: getApiErrorMessage(error), variant: "destructive" });
     } finally { setIsReturning(false); }
@@ -1113,9 +1158,36 @@ export function Sales() {
       <InvoicePreviewDialog bill={previewBill} onOpenChange={(open) => !open && setPreviewBill(null)} />
 
       <Dialog open={Boolean(returnTarget)} onOpenChange={(open) => !open && setReturnTarget(null)}>
-        <DialogContent className="sm:max-w-105">
+        <DialogContent className="sm:max-w-120">
           <DialogHeader><DialogTitle>{t("sales.returnSale")}</DialogTitle><DialogDescription>{t("sales.returnDescription").replace("{invoice}", returnTarget?.invoiceId ?? "")}</DialogDescription></DialogHeader>
           <div className="space-y-4 pt-3">
+            {returnableData && returnableData.items.length > 0 ? (
+              <div className="space-y-2 max-h-56 overflow-y-auto rounded-md border p-2">
+                {returnableData.items.map((item) => (
+                  <div key={item.saleItemId} className="flex items-center justify-between gap-2 text-sm py-1">
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-medium">{item.productName}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {t("sales.returnableQty").replace("{remaining}", String(item.remainingQuantity)).replace("{total}", String(item.quantity))}
+                      </div>
+                    </div>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={item.remainingQuantity}
+                      step="1"
+                      className="w-20"
+                      disabled={item.remainingQuantity <= 0}
+                      value={returnQuantities[item.saleItemId] ?? 0}
+                      onChange={(e) => {
+                        const val = Math.max(0, Math.min(item.remainingQuantity, Number(e.target.value) || 0));
+                        setReturnQuantities((prev) => ({ ...prev, [item.saleItemId]: val }));
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : null}
             <div className="space-y-2"><FormLabel>{t("sales.refundMethod")}</FormLabel><Select value={refundMethod} onValueChange={setRefundMethod}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{PAYMENT_METHODS.map((method) => <SelectItem key={method} value={method}>{paymentMethodLabel(method)}</SelectItem>)}</SelectContent></Select></div>
             <div className="space-y-2"><FormLabel>{t("sales.returnReason")}</FormLabel><Input value={returnReason} onChange={(e) => setReturnReason(e.target.value)} placeholder={t("sales.returnReasonPlaceholder")} /></div>
             <Button className="w-full" disabled={isReturning || !returnReason.trim()} onClick={handleSaleReturn}>{isReturning ? t("sales.returning") : t("sales.confirmReturn")}</Button>
