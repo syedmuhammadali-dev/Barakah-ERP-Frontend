@@ -61,6 +61,7 @@ function productStatusLabel(t: (key: string) => string, status: string): string 
 export function Inventory() {
   const { t } = useAppLocale();
   const [searchTerm, setSearchTerm] = useState("");
+  const [fitmentTerm, setFitmentTerm] = useState("");
   const [productPage, setProductPage] = useState(1);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
@@ -116,16 +117,23 @@ export function Inventory() {
     enabled: isHistoryOpen && Boolean(selectedProduct?.id),
     queryFn: () => apiRequest(`/api/products/stock-adjustments?productId=${selectedProduct!.id}&page=${historyPage}&limit=8`),
   });
-  const productSearch = searchTerm.trim().length > 2 ? searchTerm.trim() : "";
+  const productSearch = searchTerm.trim().length >= 2 ? searchTerm.trim() : "";
+  const productFitment = fitmentTerm.trim().length >= 2 ? fitmentTerm.trim() : "";
   const productPageSize = 25;
   const { data: productPageData, isLoading: productsLoading, error: productsError } = useQuery({
-    queryKey: ["productsPage", productPage, productSearch],
-    queryFn: () => apiRequest<{ items: Product[]; total: number }>(
-      `/api/products/page?limit=${productPageSize}&offset=${(productPage - 1) * productPageSize}${productSearch ? `&search=${encodeURIComponent(productSearch)}` : ""}`,
-    ),
+    queryKey: ["productsPage", productPage, productSearch, productFitment],
+    queryFn: () => {
+      const qs = new URLSearchParams({
+        limit: String(productPageSize),
+        offset: String((productPage - 1) * productPageSize),
+      });
+      if (productSearch) qs.set("search", productSearch);
+      if (productFitment) qs.set("fitment", productFitment);
+      return apiRequest<{ items: Product[]; total: number }>(`/api/products/page?${qs.toString()}`);
+    },
   });
   const products = productPageData?.items ?? [];
-  useEffect(() => setProductPage(1), [productSearch]);
+  useEffect(() => setProductPage(1), [productSearch, productFitment]);
   useEffect(() => {
     if (!productPageData) return;
     const lastPage = Math.max(1, Math.ceil((productPageData?.total ?? 0) / productPageSize));
@@ -822,16 +830,24 @@ export function Inventory() {
       </div>
 
       <Card>
-        <CardHeader className="pb-3 border-b border-border/50 flex flex-row items-center justify-between">
+        <CardHeader className="pb-3 border-b border-border/50 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle>{t("inventory.productCatalog")}</CardTitle>
-          <div className="relative w-64">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
             <Input
-              placeholder={t("inventory.searchSku")}
-              className="pl-9 bg-muted/50 border-none"
-              value={searchTerm}
-              onChange={(e) => { setProductPage(1); setSearchTerm(e.target.value); }}
+              placeholder={t("inventory.fitmentPlaceholder")}
+              className="w-full sm:w-44 bg-muted/50 border-none"
+              value={fitmentTerm}
+              onChange={(e) => { setProductPage(1); setFitmentTerm(e.target.value); }}
             />
+            <div className="relative w-full sm:w-64">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder={t("inventory.searchSku")}
+                className="pl-9 bg-muted/50 border-none"
+                value={searchTerm}
+                onChange={(e) => { setProductPage(1); setSearchTerm(e.target.value); }}
+              />
+            </div>
           </div>
         </CardHeader>
         <CardContent className="p-0">
@@ -863,8 +879,18 @@ export function Inventory() {
                       <TableCell className="font-mono text-xs text-muted-foreground">{product.sku}</TableCell>
                       <TableCell>
                         <div className="font-medium">{product.name}</div>
-                        <div className="flex items-center gap-2 mt-1">
+                        <div className="flex flex-wrap items-center gap-2 mt-1">
                           <span className="text-xs text-muted-foreground">{product.category}</span>
+                          {product.partNumber ? (
+                            <Badge variant="outline" className="text-[10px] h-4 px-1.5 py-0 font-mono">
+                              #{product.partNumber}
+                            </Badge>
+                          ) : null}
+                          {product.compatibleModels ? (
+                            <Badge variant="secondary" className="text-[10px] h-4 px-1.5 py-0">
+                              {product.compatibleModels}
+                            </Badge>
+                          ) : null}
                           {product.isAmanat && (
                             <Badge variant="outline" className="text-[10px] h-4 px-1.5 py-0 bg-primary/5 text-primary border-primary/20">
                               <ShieldCheck className="w-3 h-3 mr-1" /> {t("inventory.amanatItem")}
@@ -952,7 +978,7 @@ export function Inventory() {
             <PaginationControls
               page={productPage}
               pageSize={productPageSize}
-              total={(products ?? []).length}
+              total={productPageData?.total ?? 0}
               onPageChange={setProductPage}
             />
           ) : null}

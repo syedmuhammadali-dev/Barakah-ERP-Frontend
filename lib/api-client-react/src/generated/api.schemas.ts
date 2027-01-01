@@ -175,6 +175,10 @@ export interface Product {
   sku: string;
   /** @nullable */
   barcode?: string | null;
+  /** @nullable */
+  partNumber?: string | null;
+  /** @nullable */
+  compatibleModels?: string | null;
   category: string;
   /** @nullable */
   brand?: string | null;
@@ -207,6 +211,10 @@ export interface ProductInput {
   sku: string;
   /** @nullable */
   barcode?: string | null;
+  /** @nullable */
+  partNumber?: string | null;
+  /** @nullable */
+  compatibleModels?: string | null;
   category: string;
   /** @nullable */
   brand?: string | null;
@@ -237,6 +245,12 @@ export interface ProductUpdate {
   manufacturerId?: number | null;
   /** @nullable */
   name?: string | null;
+  /** @nullable */
+  barcode?: string | null;
+  /** @nullable */
+  partNumber?: string | null;
+  /** @nullable */
+  compatibleModels?: string | null;
   /** @nullable */
   salePrice?: number | null;
   /** @nullable */
@@ -729,6 +743,10 @@ export type ListProductsParams = {
    * @nullable
    */
   search?: string | null;
+  /**
+   * @nullable
+   */
+  fitment?: string | null;
 };
 
 export type ListSalesParams = {

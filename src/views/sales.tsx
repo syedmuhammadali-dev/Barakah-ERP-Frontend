@@ -203,9 +203,18 @@ export function Sales() {
   const getFilteredProducts = (query: string) => {
     if (!query.trim()) return (allProducts ?? []).slice(0, 10);
     const q = query.toLowerCase();
-    return (allProducts ?? []).filter((p) =>
-      p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)
-    ).slice(0, 10);
+    return (allProducts ?? []).filter((p) => {
+      const attrs = (p.attributes ?? {}) as Record<string, unknown>;
+      const partNumber = p.partNumber ?? (typeof attrs.partNumber === "string" ? attrs.partNumber : "");
+      const compatibleModels = p.compatibleModels ?? (typeof attrs.compatibleModels === "string" ? attrs.compatibleModels : "");
+      return (
+        p.name.toLowerCase().includes(q) ||
+        p.sku.toLowerCase().includes(q) ||
+        (p.barcode ?? "").toLowerCase().includes(q) ||
+        partNumber.toLowerCase().includes(q) ||
+        compatibleModels.toLowerCase().includes(q)
+      );
+    }).slice(0, 10);
   };
 
   const defaultFormValues: SaleFormValues = {
@@ -683,6 +692,12 @@ export function Sales() {
                                       >
                                         <span className="font-medium">{p.name}</span>
                                         <span className="text-muted-foreground ml-2 text-xs">{p.sku}</span>
+                                        {p.partNumber ? (
+                                          <span className="text-muted-foreground ml-2 text-xs font-mono">#{p.partNumber}</span>
+                                        ) : null}
+                                        {p.compatibleModels ? (
+                                          <span className="text-primary ml-2 text-xs">{p.compatibleModels}</span>
+                                        ) : null}
                                       </button>
                                     ))}
                                   </div>
