@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  useCreateBill,
   useDeleteBill,
   useListProducts,
+  useListSuppliers,
   getGetInventorySummaryQueryKey,
   getListProductsQueryKey,
+  getListSuppliersQueryKey,
 } from "@barakah/api-client-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
@@ -58,7 +59,10 @@ const billItemSchema = z.object({
 
 const billFormSchema = z.object({
   billNumber: z.string().optional(),
+  supplierId: z.string().optional(),
   supplierName: z.string().min(2, "Supplier name is required"),
+  paymentMethod: z.string().optional(),
+  paidAmount: z.coerce.number().min(0).optional(),
   billDate: z.string().optional(),
   notes: z.string().optional(),
   total: z.coerce.number().min(0).optional(),
@@ -99,14 +103,19 @@ export function Bills() {
   const bills = purchaseData?.items;
   const editingBill = useMemo(() => bills?.find((b) => b.id === editingBillId) ?? null, [bills, editingBillId]);
   const { data: allProducts } = useListProducts();
-  const createBill = useCreateBill();
+  const { data: suppliers } = useListSuppliers();
   const deleteBill = useDeleteBill();
+  const [isSavingBill, setIsSavingBill] = useState(false);
 
   const getFilteredProducts = (query: string) => {
     if (!query.trim()) return (allProducts ?? []).slice(0, 10);
     const q = query.toLowerCase();
     return (allProducts ?? []).filter((p) =>
-      p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)
+      p.name.toLowerCase().includes(q) ||
+      p.sku.toLowerCase().includes(q) ||
+      (p.barcode ?? "").toLowerCase().includes(q) ||
+      (p.partNumber ?? "").toLowerCase().includes(q) ||
+      (p.compatibleModels ?? "").toLowerCase().includes(q),
     ).slice(0, 10);
   };
 
@@ -114,7 +123,10 @@ export function Bills() {
     resolver: zodResolver(billFormSchema),
     defaultValues: {
       billNumber: "",
+      supplierId: "none",
       supplierName: "",
+      paymentMethod: "cash",
+      paidAmount: 0,
       billDate: "",
       notes: "",
       total: 0,
@@ -141,7 +153,7 @@ export function Bills() {
   }, [computedTotal, isTotalManual, form]);
 
   const resetForm = () => {
-    form.reset({ billNumber: "", supplierName: "", billDate: "", notes: "", total: 0, items: [emptyItem] });
+    form.reset({ billNumber: "", supplierId: "none", supplierName: "", paymentMethod: "cash", paidAmount: 0, billDate: "", notes: "", total: 0, items: [emptyItem] });
     setRowProductSearch({});
     setSourceFileName(null);
     setImageUrl(null);
@@ -266,24 +278,40 @@ export function Bills() {
           description: t("bills.billSaved").replace("{name}", values.supplierName),
         });
       } else {
-        await createBill.mutateAsync({
-          data: {
-            billNumber: values.billNumber || undefined,
-            supplierName: values.supplierName,
-            billDate: values.billDate ? new Date(values.billDate).toISOString() : undefined,
-            notes: values.notes || undefined,
-            total: values.total,
-            sourceFileName: sourceFileName ?? undefined,
-            imageUrl: imageUrl ?? undefined,
-            items: payloadItems,
-          },
-        });
+        setIsSavingBill(true);
+        try {
+          const parsedSupplierId = values.supplierId && values.supplierId !== "none" ? Number(values.supplierId) : null;
+          const paymentMethod = values.paymentMethod || "cash";
+          const paidAmount =
+            paymentMethod === "credit"
+              ? Math.max(0, Number(values.paidAmount) || 0)
+              : undefined;
+          await apiRequest("/api/bills", {
+            method: "POST",
+            body: JSON.stringify({
+              billNumber: values.billNumber || undefined,
+              supplierId: parsedSupplierId,
+              supplierName: values.supplierName,
+              paymentMethod,
+              paidAmount,
+              billDate: values.billDate ? new Date(values.billDate).toISOString() : undefined,
+              notes: values.notes || undefined,
+              total: values.total,
+              sourceFileName: sourceFileName ?? undefined,
+              imageUrl: imageUrl ?? undefined,
+              items: payloadItems,
+            }),
+          });
+        } finally {
+          setIsSavingBill(false);
+        }
         toast({
           title: t("bills.billRecorded"),
           description: t("bills.billSaved").replace("{name}", values.supplierName),
         });
       }
       await queryClient.invalidateQueries({ queryKey: ["purchasePage"] });
+      await queryClient.invalidateQueries({ queryKey: getListSuppliersQueryKey() });
       await queryClient.invalidateQueries({ queryKey: getListProductsQueryKey() });
       await queryClient.invalidateQueries({ queryKey: ["productsPage"] });
       await queryClient.invalidateQueries({ queryKey: getGetInventorySummaryQueryKey() });
@@ -376,6 +404,29 @@ export function Bills() {
             <Form {...form}>
               <form onSubmit={onSubmit} className="space-y-4 pt-2">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <FormField control={form.control} name="supplierId" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t("bills.linkedSupplier")}</FormLabel>
+                      <select
+                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        value={field.value ?? "none"}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          field.onChange(val);
+                          if (val !== "none") {
+                            const s = (suppliers ?? []).find((item) => String(item.id) === val);
+                            if (s) form.setValue("supplierName", s.name);
+                          }
+                        }}
+                      >
+                        <option value="none">{t("bills.noLinkedSupplier")}</option>
+                        {(suppliers ?? []).map((s) => (
+                          <option key={s.id} value={String(s.id)}>{s.name}</option>
+                        ))}
+                      </select>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
                   <FormField control={form.control} name="supplierName" render={({ field }) => (
                     <FormItem>
                       <FormLabel>{t("bills.supplierName")}</FormLabel>
@@ -383,6 +434,9 @@ export function Bills() {
                       <FormMessage />
                     </FormItem>
                   )} />
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <FormField control={form.control} name="billNumber" render={({ field }) => (
                     <FormItem>
                       <FormLabel>{t("bills.billNumber")}</FormLabel>
@@ -390,6 +444,30 @@ export function Bills() {
                       <FormMessage />
                     </FormItem>
                   )} />
+                  <FormField control={form.control} name="paymentMethod" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t("bills.paymentMethod")}</FormLabel>
+                      <select
+                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        value={field.value ?? "cash"}
+                        onChange={field.onChange}
+                      >
+                        <option value="cash">{t("bills.payCash")}</option>
+                        <option value="bank_transfer">{t("bills.payBank")}</option>
+                        <option value="credit">{t("bills.payCredit")}</option>
+                      </select>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  {form.watch("paymentMethod") === "credit" ? (
+                    <FormField control={form.control} name="paidAmount" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t("bills.paidAmount")}</FormLabel>
+                        <FormControl><Input type="number" min="0" step="0.01" {...field} value={field.value as number} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                  ) : null}
                 </div>
 
                 <FormField control={form.control} name="billDate" render={({ field }) => (
@@ -535,8 +613,8 @@ export function Bills() {
                   </FormItem>
                 )} />
 
-                <Button type="submit" className="w-full" disabled={createBill.isPending || isSavingEdit}>
-                  {(createBill.isPending || isSavingEdit) ? t("bills.saving") : t("bills.saveBill")}
+                <Button type="submit" className="w-full" disabled={isSavingBill || isSavingEdit}>
+                  {(isSavingBill || isSavingEdit) ? t("bills.saving") : t("bills.saveBill")}
                 </Button>
               </form>
             </Form>

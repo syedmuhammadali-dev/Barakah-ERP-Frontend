@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { getListSupplierReturnsQueryKey, getListSuppliersQueryKey, useCreateSupplier, useCreateSupplierReturn, useListSuppliers, useListSupplierReturns } from "@barakah/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { getListProductsQueryKey, getListSupplierReturnsQueryKey, getListSuppliersQueryKey, useCreateSupplier, useListProducts, useListSuppliers, useListSupplierReturns } from "@barakah/api-client-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useForm } from "react-hook-form";
@@ -34,6 +34,13 @@ export function Suppliers() {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isReturnOpen, setIsReturnOpen] = useState(false);
+  const [ledgerSupplier, setLedgerSupplier] = useState<{ id: number; name: string; totalBalance: number } | null>(null);
+  const [paymentAmount, setPaymentAmount] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [paymentNotes, setPaymentNotes] = useState("");
+  const [isPaying, setIsPaying] = useState(false);
+  const [returnProductId, setReturnProductId] = useState<string>("none");
+  const [isSavingReturn, setIsSavingReturn] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null);
   const [selectedSupplier, setSelectedSupplier] = useState<{
     id: number;
@@ -45,13 +52,43 @@ export function Suppliers() {
     totalBalance?: number;
   } | null>(null);
   const createSupplier = useCreateSupplier();
-  const createSupplierReturn = useCreateSupplierReturn();
+  const { data: allProducts } = useListProducts();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { t } = useAppLocale();
 
   const { data: suppliers, isLoading: suppliersLoading, error: suppliersError } = useListSuppliers();
   const { data: returns, isLoading: returnsLoading, error: returnsError } = useListSupplierReturns();
+
+  const { data: ledgerData, isLoading: ledgerLoading } = useQuery<{
+    supplier: { id: number; name: string; totalBalance: number };
+    entries: { id: number; type: string; amount: number; paymentMethod: string; notes: string | null; createdAt: string }[];
+  }>({
+    queryKey: ["supplierLedger", ledgerSupplier?.id],
+    enabled: Boolean(ledgerSupplier?.id),
+    queryFn: () => apiRequest(`/api/suppliers/${ledgerSupplier!.id}/ledger`),
+  });
+
+  const handleRecordPayment = async () => {
+    const amount = Number(paymentAmount);
+    if (!ledgerSupplier || !Number.isFinite(amount) || amount <= 0) return;
+    setIsPaying(true);
+    try {
+      await apiRequest(`/api/suppliers/${ledgerSupplier.id}/payments`, {
+        method: "POST",
+        body: JSON.stringify({ amount, paymentMethod, notes: paymentNotes.trim() || undefined }),
+      });
+      await queryClient.invalidateQueries({ queryKey: getListSuppliersQueryKey() });
+      await queryClient.invalidateQueries({ queryKey: ["supplierLedger", ledgerSupplier.id] });
+      toast({ title: t("suppliers.paymentRecorded") });
+      setPaymentAmount("");
+      setPaymentNotes("");
+    } catch (error) {
+      toast({ title: t("suppliers.paymentFailed"), description: getApiErrorMessage(error), variant: "destructive" });
+    } finally {
+      setIsPaying(false);
+    }
+  };
 
   const supplierSchema = useMemo(() => z.object({
     name: z.string().min(2, "Supplier name is required"),
@@ -203,27 +240,37 @@ export function Suppliers() {
         description: getApiErrorMessage(error, t("suppliers.checkDetails")),
         variant: "destructive",
       });
+    } finally {
+      setIsSavingReturn(false);
     }
   });
 
   const handleCreateReturn = returnForm.handleSubmit(async (values) => {
+    setIsSavingReturn(true);
     try {
-      await createSupplierReturn.mutateAsync({
-        data: {
+      const productId = returnProductId !== "none" ? Number(returnProductId) : null;
+      await apiRequest("/api/supplier-returns", {
+        method: "POST",
+        body: JSON.stringify({
           supplierId: values.supplierId,
+          productId,
           productName: values.productName,
           quantity: values.quantity,
           amount: values.amount,
           dueDate: values.dueDate || null,
-        },
+        }),
       });
       await queryClient.invalidateQueries({ queryKey: getListSupplierReturnsQueryKey() });
+      await queryClient.invalidateQueries({ queryKey: getListSuppliersQueryKey() });
+      await queryClient.invalidateQueries({ queryKey: getListProductsQueryKey() });
+      await queryClient.invalidateQueries({ queryKey: ["productsPage"] });
       toast({
         title: t("suppliers.returnLogged"),
         description: t("suppliers.returnRecorded"),
       });
       setIsReturnOpen(false);
       setSelectedSupplier(null);
+      setReturnProductId("none");
       returnForm.reset();
     } catch (error) {
       toast({
@@ -466,6 +513,28 @@ export function Suppliers() {
                   </FormItem>
                 )}
               />
+              <div className="space-y-2">
+                <FormLabel>{t("suppliers.linkedProduct")}</FormLabel>
+                <select
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  value={returnProductId}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setReturnProductId(val);
+                    if (val !== "none") {
+                      const p = (allProducts ?? []).find((item) => String(item.id) === val);
+                      if (p) returnForm.setValue("productName", p.name);
+                    }
+                  }}
+                >
+                  <option value="none">{t("suppliers.noLinkedProduct")}</option>
+                  {(allProducts ?? []).map((p) => (
+                    <option key={p.id} value={String(p.id)}>
+                      {p.name} ({p.stockLevel})
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div className="grid grid-cols-[1fr_100px] gap-4">
                 <FormField
                   control={returnForm.control}
@@ -522,8 +591,8 @@ export function Suppliers() {
                   )}
                 />
               </div>
-              <Button type="submit" className="w-full" disabled={createSupplierReturn.isPending}>
-                {createSupplierReturn.isPending ? t("inventory.saving") : t("suppliers.saveReturn")}
+              <Button type="submit" className="w-full" disabled={isSavingReturn}>
+                {isSavingReturn ? t("inventory.saving") : t("suppliers.saveReturn")}
               </Button>
             </form>
           </Form>
@@ -722,6 +791,17 @@ export function Suppliers() {
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-2">
                             <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setLedgerSupplier({ id: supplier.id, name: supplier.name, totalBalance: supplier.totalBalance });
+                                setPaymentAmount("");
+                                setPaymentNotes("");
+                              }}
+                            >
+                              {t("suppliers.ledger")}
+                            </Button>
+                            <Button
                               variant="ghost"
                               size="sm"
                               onClick={() => {
@@ -830,6 +910,75 @@ export function Suppliers() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      <Dialog open={Boolean(ledgerSupplier)} onOpenChange={(open) => !open && setLedgerSupplier(null)}>
+        <DialogContent className="sm:max-w-140">
+          <DialogHeader>
+            <DialogTitle>{ledgerSupplier?.name} — {t("suppliers.ledger")}</DialogTitle>
+            <DialogDescription>
+              {t("suppliers.currentBalance")}: {formatMoney(ledgerData?.supplier.totalBalance ?? ledgerSupplier?.totalBalance ?? 0)}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_130px_1fr_auto]">
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder={t("suppliers.paymentAmount")}
+                value={paymentAmount}
+                onChange={(e) => setPaymentAmount(e.target.value)}
+              />
+              <select
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                value={paymentMethod}
+                onChange={(e) => setPaymentMethod(e.target.value)}
+              >
+                <option value="cash">{t("bills.payCash")}</option>
+                <option value="bank_transfer">{t("bills.payBank")}</option>
+              </select>
+              <Input
+                placeholder={t("suppliers.paymentNotes")}
+                value={paymentNotes}
+                onChange={(e) => setPaymentNotes(e.target.value)}
+              />
+              <Button disabled={isPaying || !(Number(paymentAmount) > 0)} onClick={handleRecordPayment}>
+                {isPaying ? t("inventory.saving") : t("suppliers.pay")}
+              </Button>
+            </div>
+            <div className="max-h-72 overflow-y-auto rounded-md border">
+              {ledgerLoading ? (
+                <div className="p-4 text-sm text-muted-foreground">{t("suppliers.loadingLedger")}</div>
+              ) : (ledgerData?.entries ?? []).length === 0 ? (
+                <div className="p-4 text-sm text-muted-foreground">{t("suppliers.noLedgerEntries")}</div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("bills.billDate")}</TableHead>
+                      <TableHead>{t("suppliers.entryType")}</TableHead>
+                      <TableHead>{t("suppliers.notes")}</TableHead>
+                      <TableHead className="text-right">{t("bills.total")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {(ledgerData?.entries ?? []).map((entry) => (
+                      <TableRow key={entry.id}>
+                        <TableCell className="text-xs">{format(parseISO(entry.createdAt), "MMM d, yyyy")}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="capitalize">{entry.type}</Badge>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">{entry.notes || entry.paymentMethod}</TableCell>
+                        <TableCell className="text-right font-medium">{formatMoney(entry.amount)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
