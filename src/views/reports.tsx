@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/api";
 import { useGetRevenueReport, useGetInventoryDistribution, useGetTopProducts, useListSalesmen, useListProducts, useListSupplierReturns, useListSales, useGetDashboardOverview } from "@barakah/api-client-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -85,6 +85,40 @@ export function Reports() {
     queryKey: ["/api/reports/monthly-sales", expandedYear],
     queryFn: () => apiRequest(`/api/reports/monthly-sales?year=${expandedYear}`),
     enabled: expandedYear != null,
+  });
+  const { data: profitReport, isLoading: profitLoading } = useQuery<{
+    days: number;
+    items: {
+      productId: number | null;
+      productName: string;
+      category: string;
+      unitsSold: number;
+      revenue: number;
+      cost: number;
+      profit: number;
+      marginPercent: number;
+    }[];
+  }>({
+    queryKey: ["/api/reports/profit-by-product", 30],
+    queryFn: () => apiRequest("/api/reports/profit-by-product?days=30"),
+  });
+  const { data: deadStockReport, isLoading: deadStockLoading } = useQuery<{
+    days: number;
+    totalItems: number;
+    totalValue: number;
+    items: {
+      id: number;
+      name: string;
+      sku: string;
+      partNumber: string | null;
+      compatibleModels: string | null;
+      category: string;
+      stockLevel: number;
+      stockValue: number;
+    }[];
+  }>({
+    queryKey: ["/api/reports/dead-stock", 90],
+    queryFn: () => apiRequest("/api/reports/dead-stock?days=90"),
   });
   const growMutation = useMutation({
     mutationFn: (prompt: string) =>
@@ -486,7 +520,7 @@ export function Reports() {
                   <Table>
                     <TableHeader className="bg-muted/30">
                       <TableRow>
-                        <TableHead>{t("reports.product")}</TableHead>
+                        <TableHead>{t("reports.productCol")}</TableHead>
                         <TableHead>{t("reports.category")}</TableHead>
                         <TableHead className="text-right">{t("reports.stock")}</TableHead>
                         <TableHead className="text-right">{t("reports.change")}</TableHead>
@@ -536,7 +570,7 @@ export function Reports() {
                       <TableRow>
                         <TableHead>{t("reports.date")}</TableHead>
                         <TableHead>{t("reports.supplier")}</TableHead>
-                        <TableHead>{t("reports.product")}</TableHead>
+                        <TableHead>{t("reports.productCol")}</TableHead>
                         <TableHead className="text-right">{t("reports.amount")}</TableHead>
                         <TableHead>{t("reports.status")}</TableHead>
                       </TableRow>
@@ -728,6 +762,94 @@ export function Reports() {
           </div>
         </DialogContent>
       </Dialog>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg">{t("reports.profitByProductTitle")}</CardTitle>
+            <CardDescription>{t("reports.profitByProductDesc")}</CardDescription>
+          </CardHeader>
+          <CardContent className="p-0">
+            {profitLoading ? (
+              <div className="p-4"><Skeleton className="h-40 w-full" /></div>
+            ) : (profitReport?.items ?? []).length === 0 ? (
+              <div className="p-6 text-center text-sm text-muted-foreground">{t("reports.noProfitData")}</div>
+            ) : (
+              <div className="max-h-80 overflow-y-auto">
+                <Table>
+                  <TableHeader className="bg-muted/30">
+                    <TableRow>
+                      <TableHead>{t("reports.productCol")}</TableHead>
+                      <TableHead className="text-right">{t("reports.units")}</TableHead>
+                      <TableHead className="text-right">{t("reports.profit")}</TableHead>
+                      <TableHead className="text-right">{t("reports.margin")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {(profitReport?.items ?? []).slice(0, 20).map((item, idx) => (
+                      <TableRow key={item.productId ?? `${item.productName}-${idx}`}>
+                        <TableCell>
+                          <div className="font-medium text-sm">{item.productName}</div>
+                          <div className="text-xs text-muted-foreground">{item.category}</div>
+                        </TableCell>
+                        <TableCell className="text-right text-sm">{item.unitsSold}</TableCell>
+                        <TableCell className={`text-right font-medium text-sm ${item.profit < 0 ? "text-destructive" : "text-green-600"}`}>
+                          {formatMoney(item.profit)}
+                        </TableCell>
+                        <TableCell className="text-right text-xs text-muted-foreground">{item.marginPercent}%</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg">{t("reports.deadStockTitle")}</CardTitle>
+            <CardDescription>
+              {t("reports.deadStockDesc")
+                .replace("{count}", String(deadStockReport?.totalItems ?? 0))
+                .replace("{value}", formatMoney(deadStockReport?.totalValue ?? 0))}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-0">
+            {deadStockLoading ? (
+              <div className="p-4"><Skeleton className="h-40 w-full" /></div>
+            ) : (deadStockReport?.items ?? []).length === 0 ? (
+              <div className="p-6 text-center text-sm text-muted-foreground">{t("reports.noDeadStock")}</div>
+            ) : (
+              <div className="max-h-80 overflow-y-auto">
+                <Table>
+                  <TableHeader className="bg-muted/30">
+                    <TableRow>
+                      <TableHead>{t("reports.productCol")}</TableHead>
+                      <TableHead className="text-right">{t("reports.stockQty")}</TableHead>
+                      <TableHead className="text-right">{t("reports.stockValue")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {(deadStockReport?.items ?? []).slice(0, 20).map((item) => (
+                      <TableRow key={item.id}>
+                        <TableCell>
+                          <div className="font-medium text-sm">{item.name}</div>
+                          <div className="text-xs text-muted-foreground font-mono">
+                            {item.partNumber || item.sku}
+                            {item.compatibleModels ? ` · ${item.compatibleModels}` : ""}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right text-sm">{item.stockLevel}</TableCell>
+                        <TableCell className="text-right font-medium text-sm">{formatMoney(item.stockValue)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
