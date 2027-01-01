@@ -195,6 +195,10 @@ export interface Product {
   imageUrl?: string | null;
   stockLevel: number;
   maxStock: number;
+  /** @nullable */
+  reorderLevel?: number | null;
+  unit?: string;
+  warrantyMonths?: number;
   status: ProductStatus;
   isAmanat: boolean;
   isReturnable: boolean;
@@ -231,6 +235,10 @@ export interface ProductInput {
   imageUrl?: string | null;
   stockLevel: number;
   maxStock: number;
+  /** @nullable */
+  reorderLevel?: number | null;
+  unit?: string;
+  warrantyMonths?: number;
   isAmanat?: boolean;
   isReturnable?: boolean;
   /** @nullable */
@@ -265,6 +273,12 @@ export interface ProductUpdate {
   stockLevel?: number | null;
   /** @nullable */
   maxStock?: number | null;
+  /** @nullable */
+  reorderLevel?: number | null;
+  /** @nullable */
+  unit?: string | null;
+  /** @nullable */
+  warrantyMonths?: number | null;
   /** @nullable */
   status?: string | null;
   /** @nullable */

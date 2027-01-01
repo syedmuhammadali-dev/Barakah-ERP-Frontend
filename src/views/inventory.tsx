@@ -80,6 +80,9 @@ export function Inventory() {
     imageUrl?: string | null;
     stockLevel: number;
     maxStock: number;
+    reorderLevel?: number | null;
+    unit?: string;
+    warrantyMonths?: number;
     status: string;
     isAmanat: boolean;
     isReturnable: boolean;
@@ -159,6 +162,9 @@ export function Inventory() {
     costPrice: z.string().optional().default(""),
     stockLevel: z.coerce.number().min(0),
     maxStock: z.coerce.number().min(0),
+    reorderLevel: z.coerce.number().int().min(0).optional(),
+    unit: z.string().trim().min(1).max(40).default("piece"),
+    warrantyMonths: z.coerce.number().int().min(0).max(1200).default(0),
     isAmanat: z.boolean().default(false),
     isReturnable: z.boolean().default(false),
     salesmanName: z.string().optional().default(""),
@@ -179,6 +185,9 @@ export function Inventory() {
       costPrice: "",
       stockLevel: 0,
       maxStock: 0,
+      reorderLevel: undefined,
+      unit: "piece",
+      warrantyMonths: 0,
       isAmanat: false,
       isReturnable: false,
       salesmanName: "",
@@ -198,6 +207,9 @@ export function Inventory() {
       costPrice: "",
       stockLevel: 0,
       maxStock: 0,
+      reorderLevel: undefined,
+      unit: "piece",
+      warrantyMonths: 0,
       isAmanat: false,
       isReturnable: false,
       salesmanName: "",
@@ -220,6 +232,9 @@ export function Inventory() {
       costPrice: selectedProduct.costPrice != null ? String(selectedProduct.costPrice) : "",
       stockLevel: selectedProduct.stockLevel,
       maxStock: selectedProduct.maxStock,
+      reorderLevel: selectedProduct.reorderLevel ?? undefined,
+      unit: selectedProduct.unit ?? "piece",
+      warrantyMonths: selectedProduct.warrantyMonths ?? 0,
       isAmanat: selectedProduct.isAmanat,
       isReturnable: selectedProduct.isReturnable,
     });
@@ -266,6 +281,9 @@ export function Inventory() {
           imageUrl: editImageUrl,
           stockLevel: values.stockLevel,
           maxStock: values.maxStock,
+          reorderLevel: values.reorderLevel ?? null,
+          unit: values.unit,
+          warrantyMonths: values.warrantyMonths,
           isAmanat: values.isAmanat,
           isReturnable: values.isReturnable,
           attributes: editExtraFields,
@@ -339,6 +357,9 @@ export function Inventory() {
           imageUrl: addImageUrl ?? undefined,
           stockLevel: values.stockLevel,
           maxStock: values.maxStock,
+          reorderLevel: values.reorderLevel ?? null,
+          unit: values.unit,
+          warrantyMonths: values.warrantyMonths,
           isAmanat: values.isAmanat,
           isReturnable: values.isReturnable,
           salesmanName: values.salesmanName || undefined,
@@ -407,6 +428,29 @@ export function Inventory() {
                       <FormItem>
                         <FormLabel>{t("inventory.sku")}</FormLabel>
                         <FormControl><Input placeholder={t("inventory.skuPlaceholder")} {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                  </div>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <FormField control={form.control} name="reorderLevel" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t("inventory.reorderLevel")}</FormLabel>
+                        <FormControl><Input type="number" min="0" step="1" placeholder={t("inventory.reorderLevelPlaceholder")} {...field} value={field.value == null ? "" : String(field.value)} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="unit" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t("inventory.unit")}</FormLabel>
+                        <FormControl><Input maxLength={40} placeholder={t("inventory.unitPlaceholder")} {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="warrantyMonths" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t("inventory.warrantyMonths")}</FormLabel>
+                        <FormControl><Input type="number" min="0" max="1200" step="1" placeholder="0" {...field} value={field.value as number} /></FormControl>
                         <FormMessage />
                       </FormItem>
                     )} />
@@ -607,6 +651,31 @@ export function Inventory() {
                     <FormMessage />
                   </FormItem>
                 )} />
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <FormField control={editForm.control} name="reorderLevel" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("inventory.reorderLevel")}</FormLabel>
+                    <FormControl><Input type="number" min="0" step="1" placeholder={t("inventory.reorderLevelPlaceholder")} {...field} value={field.value == null ? "" : String(field.value)} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+                <FormField control={editForm.control} name="unit" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("inventory.unit")}</FormLabel>
+                    <FormControl><Input maxLength={40} placeholder={t("inventory.unitPlaceholder")} {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+                <FormField control={editForm.control} name="warrantyMonths" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("inventory.warrantyMonths")}</FormLabel>
+                    <FormControl><Input type="number" min="0" max="1200" step="1" placeholder="0" {...field} value={field.value as number} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FormField control={editForm.control} name="category" render={({ field }) => (
                   <FormItem>
                     <FormLabel>{t("inventory.category")}</FormLabel>
@@ -881,6 +950,16 @@ export function Inventory() {
                         <div className="font-medium">{product.name}</div>
                         <div className="flex flex-wrap items-center gap-2 mt-1">
                           <span className="text-xs text-muted-foreground">{product.category}</span>
+                          {product.warrantyMonths ? (
+                            <Badge variant="outline" className="text-[10px] h-4 px-1.5 py-0">
+                              {product.warrantyMonths} {t("inventory.warrantyMonthsShort")}
+                            </Badge>
+                          ) : null}
+                          {product.reorderLevel != null ? (
+                            <span className="text-[10px] text-muted-foreground">
+                              {t("inventory.reorderAt")}: {product.reorderLevel}
+                            </span>
+                          ) : null}
                           {product.partNumber ? (
                             <Badge variant="outline" className="text-[10px] h-4 px-1.5 py-0 font-mono">
                               #{product.partNumber}
@@ -913,12 +992,12 @@ export function Inventory() {
                       <TableCell className="font-mono text-xs text-muted-foreground">{product.priceCode || "—"}</TableCell>
                       <TableCell>
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs font-medium">{product.stockLevel}</span>
+                          <span className="text-xs font-medium">{product.stockLevel} {product.unit || t("inventory.unitPiece")}</span>
                           <span className="text-xs text-muted-foreground">{stockPercent}%</span>
                         </div>
                         <Progress
                           value={stockPercent}
-                          className={`h-1.5 ${stockPercent < 20 ? 'bg-destructive/20 [&>div]:bg-destructive' : stockPercent < 50 ? 'bg-amber-500/20 [&>div]:bg-amber-500' : 'bg-primary/20 [&>div]:bg-primary'}`}
+                          className={`h-1.5 ${product.status === "out_of_stock" ? "bg-destructive/20 [&>div]:bg-destructive" : product.status === "low_stock" ? "bg-amber-500/20 [&>div]:bg-amber-500" : "bg-primary/20 [&>div]:bg-primary"}`}
                         />
                       </TableCell>
                       <TableCell>
